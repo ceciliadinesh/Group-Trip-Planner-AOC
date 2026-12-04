@@ -1,57 +1,47 @@
 import { Flag, ListOrdered } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import SpotlightCard from "./SpotlightCard";
+import { spotlightProps } from "./spotlightProps";
 
 export default function Itinerary({ items }) {
   if (!items?.length) return null;
 
   return (
-    <Card className="rounded-2xl border-gray-200 bg-white shadow-sm">
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2.5 font-serif text-xl text-gray-900">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
-            <ListOrdered className="h-5 w-5" />
+    <SpotlightCard {...spotlightProps}>
+      <section className="w-full p-4 text-left">
+        <h3 className="mb-3 flex items-center gap-2.5 font-serif text-lg font-bold text-gray-900">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0097b2]/10 text-[#0097b2]">
+            <ListOrdered className="h-4 w-4" />
           </span>
           Your itinerary
-        </CardTitle>
-      </CardHeader>
+        </h3>
 
-      <CardContent>
-        <ol className="relative space-y-1">
+        <ol className="max-h-[400px] space-y-1.5 overflow-y-auto pr-1">
           {items.map((place, i) => {
-            const isStart = i === 0;
-            const isEnd = i === items.length - 1 && items.length > 1;
+            const edge = i === 0 || (i === items.length - 1 && items.length > 1);
             return (
-              <li key={i} className="relative flex gap-4 pb-4 last:pb-0">
-                {/* connector line */}
-                {i !== items.length - 1 && (
-                  <span className="absolute left-[15px] top-8 h-[calc(100%-1.5rem)] w-px bg-orange-200" />
-                )}
-
+              <li key={i} className="flex items-center gap-3 rounded-xl bg-[#0097b2]/5 px-3 py-2">
                 <span
                   className={cn(
-                    "z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold",
-                    isStart || isEnd
-                      ? "bg-orange-500 text-white"
-                      : "border border-orange-200 bg-orange-50 text-orange-600"
+                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                    edge ? "bg-[#f97316] text-white" : "bg-[#0097b2]/10 text-[#0097b2]"
                   )}
                 >
-                  {isStart || isEnd ? <Flag className="h-4 w-4" /> : i}
+                  {edge ? <Flag className="h-3.5 w-3.5" /> : i}
                 </span>
-
-                <div className="pt-1 text-sm">
-                  <p className="font-medium leading-snug text-gray-900">{place}</p>
-                  {(isStart || isEnd) && (
-                    <p className="mt-0.5 text-xs text-gray-500">
-                      {isStart ? "Start" : "Return"}
-                    </p>
-                  )}
-                </div>
+                <p className="min-w-0 flex-1 truncate text-sm font-medium text-gray-900" title={place}>
+                  {place}
+                </p>
+                {edge && (
+                  <span className="shrink-0 text-[11px] text-gray-500">
+                    {i === 0 ? "Start" : "Return"}
+                  </span>
+                )}
               </li>
             );
           })}
         </ol>
-      </CardContent>
-    </Card>
+      </section>
+    </SpotlightCard>
   );
 }

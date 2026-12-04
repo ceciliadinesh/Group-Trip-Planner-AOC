@@ -1,0 +1,33 @@
+/* Import once, e.g. in main.jsx:  import "./components/results.css"  */
+.rs-bg {
+  background:
+    radial-gradient(55% 50% at 0% 0%, rgba(0,151,178,.16), transparent 70%),
+    radial-gradient(65% 55% at 100% 100%, rgba(249,115,22,.30), transparent 70%),
+    radial-gradient(45% 40% at 100% 0%, rgba(249,115,22,.14), transparent 70%),
+    radial-gradient(40% 40% at 0% 100%, rgba(249,115,22,.12), transparent 70%),
+    rgba(255,247,240,.55);
+}
+.glass {
+  background: rgba(255,255,255,.62);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,.85);
+  box-shadow: 0 8px 28px rgba(0,151,178,.08);
+}
+
+/* Re-tint the components I haven't rewritten (Transport, Destinations, Map, Fee notes, Complexity)
+   so they pick up the teal + glass look without editing each file. */
+.rs .bg-white            { background-color: rgba(255,255,255,.62); }
+.rs .border-gray-200,
+.rs .border-gray-100     { border-color: rgba(255,255,255,.9); }
+.rs .bg-orange-50,
+.rs .bg-orange-50\/50,
+.rs .bg-orange-50\/60    { background-color: rgba(0,151,178,.10); }
+.rs .text-orange-600,
+.rs .text-orange-700     { color: #0097b2; }
+.rs .border-orange-100,
+.rs .border-orange-200,
+.rs .bg-orange-200       { border-color: rgba(0,151,178,.25); background-color: rgba(0,151,178,.25); }
+.rs .shadow-sm           { box-shadow: 0 6px 22px rgba(0,151,178,.08); }
+/* orange (#f97316) stays on active/selected states: bg-orange-500 */
+.rs .pin.start { background: #0097b2; }
