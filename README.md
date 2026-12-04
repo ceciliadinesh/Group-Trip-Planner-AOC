@@ -1,165 +1,252 @@
-# Mumbai Group Trip Planner
+# Mumbai Group Trip Planner 🚆
 
-A full-stack web application that generates a budget-aware travel itinerary for groups visiting Mumbai. Users can enter their starting location, budget, number of travellers, maximum destinations, and preferred transport strategy. The application selects suitable destinations, estimates costs, optimises the visiting order, and displays the planned journey on an interactive map.
+A full-stack, algorithm-based travel planning application that helps groups plan budget-aware trips across Mumbai. Users can enter their starting location, budget, number of travellers, maximum destinations, and preferred transportation strategy.
+
+The application generates a suitable itinerary, estimates destination and transportation expenses, plans the visiting order, compares direct road travel with local train and auto combinations, and displays the journey on an interactive map.
+
+---
 
 ## 1. Project Overview
 
-Planning a group trip involves choosing destinations, managing expenses, and finding an efficient route. This project uses data structures and algorithms to automate these tasks.
+Planning a group trip involves selecting destinations, managing expenses, calculating transportation costs, and finding an efficient visiting order. Planning a complete round trip becomes even more challenging when multiple destinations and transportation options are involved.
 
-The application aims to:
+**Mumbai Group Trip Planner** aims to simplify this process using Data Structures and Algorithms.
 
-- Select suitable destinations according to the available budget.
-- Consider the number of travellers and maximum destinations.
-- Calculate estimated entry and transportation costs.
-- Optimise the order of destinations.
-- Compare direct road travel with local train and auto combinations.
+### Key Objectives
+
+- Select suitable destinations based on the available budget.
+- Consider group size and maximum destination limits.
+- Calculate estimated destination entry fees.
+- Generate an efficient destination visiting order.
+- Include the return journey to the starting location.
+- Compare direct auto travel with train + auto transportation.
+- Calculate first-mile, railway fare, and last-mile expenses.
+- Estimate total group and per-person transportation costs.
 - Display the itinerary and route on an interactive map.
+
+---
 
 ## 2. Technologies Used
 
-| Component | Technology |
-|---|---|
-| Frontend | React.js, JavaScript |
-| Styling | Tailwind CSS |
-| UI Components | shadcn/ui |
-| Backend | Python, FastAPI |
-| Data Processing | Pandas |
-| Graph Algorithms | NetworkX |
-| Map | React Leaflet |
-| Road Routing | OSRM |
-| Geocoding | Nominatim |
-| Railway Network | JSON graph data |
+| Component | Technology | Purpose |
+|---|---|---|
+| Frontend | React.js | User interface |
+| Programming Language | JavaScript | Frontend functionality |
+| Styling | Tailwind CSS | Responsive styling |
+| UI Components | shadcn/ui | Interface components |
+| Backend | Python | Application logic |
+| Backend Framework | FastAPI | REST API |
+| Data Processing | Pandas | Dataset processing, if used |
+| Graph Processing | NetworkX / Python graph structures | Graph operations, if used |
+| Interactive Map | React Leaflet | Map visualization |
+| Road Routing | OSRM | Road distances and route geometry |
+| Geocoding | Nominatim | Location-to-coordinate conversion |
+| Railway Network | JSON graph data | Railway stations and connections |
+| Development Environment | Visual Studio Code | Development and debugging |
+
+---
 
 ## 3. Application Architecture
 
-The project follows a frontend-backend architecture.
+The application follows a frontend-backend architecture.
 
 ### Frontend
 
-The React application collects the user's trip preferences and sends them to the backend through an HTTP POST request.
+The React frontend collects trip preferences and communicates with the backend through HTTP requests.
 
 It displays:
+
 - Trip summary
 - Selected destinations
-- Estimated entry and travel expenses
-- Transportation details
+- Destination entry fees
+- Estimated transportation expenses
+- Journey order
+- Return journey
+- Direct auto versus train + auto comparison
+- Railway fare breakdown
 - Interactive route map
-- Algorithm and complexity information
 
 ### Backend
 
-The Python FastAPI backend processes the request and performs the main planning operations.
+The Python FastAPI backend performs the main planning and calculation operations.
 
-The backend:
-1. Receives and validates trip details.
-2. Loads destination information from the dataset.
-3. Prepares entry fees and destination scores.
-4. Selects destinations using a greedy heuristic.
-5. Calculates road distances using OSRM.
-6. Applies graph algorithms to plan the route.
-7. Calculates transportation costs.
-8. Checks whether the itinerary fits the budget.
-9. Returns the final itinerary as JSON.
+Its responsibilities include:
 
-### Request Flow
+1. Receiving and validating trip details.
+2. Loading destination information.
+3. Preparing destination scores and entry fees.
+4. Selecting destinations using a greedy selection heuristic.
+5. Retrieving geographical coordinates.
+6. Calculating road distances.
+7. Constructing and processing route graphs.
+8. Generating a destination visiting order.
+9. Calculating transportation costs.
+10. Evaluating railway connections.
+11. Comparing direct auto with train + auto.
+12. Including the return journey in the total calculation.
+13. Validating the estimated trip budget.
+14. Returning the final itinerary as JSON.
+
+### Application Workflow
 
 ```text
-User
-  |
-  v
-React Frontend
-  |
-  | HTTP POST /plan
-  v
-FastAPI Backend
-  |
-  v
-Destination Data Processing
-  |
-  v
-Greedy Destination Selection
-  |
-  v
-Road Distance Matrix
-  |
-  v
-Kruskal MST + DFS Preorder
-  |
-  v
-Transport Planning
-  |
-  v
-Budget Validation
-  |
-  v
-JSON Response
-  |
-  v
-React Results + Interactive Map
+              USER
+                |
+                v
+         REACT FRONTEND
+                |
+                | HTTP POST /plan
+                v
+          FASTAPI BACKEND
+                |
+                v
+       DESTINATION PROCESSING
+                |
+                v
+       GREEDY DESTINATION SELECTION
+                |
+                v
+        LOCATION COORDINATES
+                |
+                v
+         ROAD DISTANCE MATRIX
+                |
+                v
+         GRAPH CONSTRUCTION
+                |
+                v
+         MST + DFS PREORDER
+                |
+                v
+         TRANSPORT PLANNING
+                |
+                +-------------------+
+                |                   |
+                v                   v
+           DIRECT AUTO         TRAIN + AUTO
+                                    |
+                                    v
+                             FIRST-MILE AUTO
+                                    |
+                                    v
+                              RAILWAY FARE
+                                    |
+                                    v
+                             LAST-MILE AUTO
+                |                   |
+                +---------+---------+
+                          |
+                          v
+                 COST COMPARISON
+                          |
+                          v
+                 RETURN JOURNEY
+                          |
+                          v
+                  BUDGET VALIDATION
+                          |
+                          v
+                    JSON RESPONSE
+                          |
+                          v
+                 REACT RESULTS PAGE
+                          |
+             +------------+------------+
+             |            |            |
+             v            v            v
+          ITINERARY      MAP       COST DETAILS
 ```
 
-## 4. Algorithms Implemented
+---
+
+## 4. Algorithms and DSA Concepts
+
+The project demonstrates important concepts from Data Structures and Algorithms.
 
 ### Algorithm 1: Greedy Knapsack Heuristic
 
-**Syllabus topic:** Greedy Algorithm / Knapsack Problem
+**Syllabus topic:** Greedy Algorithms and Knapsack Problem
 
-**Purpose:** Select destinations while considering the available budget and maximum number of stops.
+**Purpose:** Select suitable destinations while considering the available budget and maximum number of stops.
 
-**Working:**
+Each destination can have:
+
+- Entry fee
+- Destination value score
+- Category
+- Proximity information
+- Category-diversity contribution
+
+#### Working
+
 1. Read the available destinations.
-2. Consider their entry fees and destination scores.
-3. Evaluate candidates using a greedy selection strategy.
-4. Consider proximity and category diversity.
-5. Select destinations until the stop limit or selection conditions are reached.
+2. Calculate destination scores.
+3. Evaluate destination costs and selection priorities.
+4. Consider proximity and category diversity where supported.
+5. Select suitable destinations while respecting the selection conditions.
 
-**Example:**
+#### Example
 
-Suppose the available budget for destination entry fees is ₹500.
+Suppose the destination-selection budget is ₹500.
 
-| Destination | Entry Fee | Value |
+| Destination | Entry Fee | Value Score |
 |---|---:|---:|
 | Gateway of India | ₹0 | 8 |
 | Museum | ₹100 | 9 |
 | Aquarium | ₹150 | 7 |
 | Theme Attraction | ₹300 | 10 |
 
-The algorithm evaluates the available candidates and selects destinations according to its greedy priority and budget-related rules.
+The algorithm evaluates the candidates and selects destinations according to its greedy priority and budget-related rules.
 
-**Complexity:**
+#### Complexity
 
 Let:
-- `n` = number of candidate destinations
-- `s` = number of destinations selected
 
-Time Complexity: `O(n × s²)` in the worst case.
+- `n` = number of candidate destinations.
+- `s` = number of selected destinations.
 
-Space Complexity: `O(n + s)`.
+A possible implementation-specific bound is:
 
-**Note:** This is a greedy heuristic inspired by the Knapsack Problem. It is not an exact 0/1 Knapsack dynamic programming solution and does not guarantee a globally optimal selection.
+- **Time Complexity:** `O(n × s²)`
+- **Space Complexity:** `O(n + s)`
+
+The exact complexity depends on how destination scores and selection priorities are recalculated.
+
+**Important:** This is a greedy heuristic inspired by the Knapsack Problem. It is not an exact dynamic-programming solution to 0/1 Knapsack and does not guarantee a globally optimal selection.
+
+---
 
 ### Algorithm 2: Kruskal's Minimum Spanning Tree
 
-**Syllabus topic:** Greedy Algorithm / Minimum Spanning Tree / Graph Theory
+**Syllabus topic:** Greedy Algorithms, Minimum Spanning Tree and Graph Theory
 
-**Purpose:** Connect all selected destinations with minimum total edge weight.
+**Purpose:** Connect all selected destinations using a graph with minimum total edge weight.
 
-**Working:**
-1. Represent selected destinations as graph vertices.
-2. Represent distances between destinations as weighted edges.
-3. Sort edges by increasing distance.
-4. Select the smallest edge that does not form a cycle.
-5. Continue until the Minimum Spanning Tree is formed.
+The graph represents:
 
-**Example:**
+- Destinations as vertices.
+- Distances between destinations as weighted edges.
+
+#### Working
+
+1. Construct a weighted graph.
+2. Sort the edges by increasing weight.
+3. Select the smallest edge.
+4. Check whether adding the edge creates a cycle.
+5. Add the edge if it does not create a cycle.
+6. Continue until the spanning tree is formed.
+
+#### Example
 
 Consider four destinations:
 
-- A to B = 4 km
-- A to C = 3 km
-- B to C = 2 km
-- B to D = 5 km
-- C to D = 6 km
+| Connection | Distance |
+|---|---:|
+| A–B | 4 km |
+| A–C | 3 km |
+| B–C | 2 km |
+| B–D | 5 km |
+| C–D | 6 km |
 
 Kruskal's algorithm selects:
 
@@ -167,76 +254,97 @@ Kruskal's algorithm selects:
 - A–C = 3 km
 - B–D = 5 km
 
-Minimum Spanning Tree total = **10 km**.
+**Total MST weight = 10 km**
 
-**Complexity:**
+#### Complexity
 
-For a complete graph with `V` vertices and `E` edges:
+Let:
 
-Time Complexity: `O(E log E)`, including graph construction, `O(V² log V)` for a complete graph.
+- `V` = number of vertices.
+- `E` = number of edges.
 
-Space Complexity: `O(V²)` for the complete distance graph.
+- **Time Complexity:** `O(E log E)`
+- **Space Complexity:** `O(V + E)` for graph storage and auxiliary structures.
 
-### Algorithm 3: DFS Preorder for TSP Approximation
+For a complete graph, `E = V(V-1)/2`, giving:
 
-**Syllabus topic:** Depth First Search / Graph Traversal / Travelling Salesperson Problem
+- **Time:** `O(V² log V)`
+- **Space:** `O(V²)`
 
-**Purpose:** Generate a practical visiting order from the Minimum Spanning Tree.
+---
 
-**Working:**
-1. Take the MST generated by Kruskal's algorithm.
+### Algorithm 3: DFS Preorder Traversal
+
+**Syllabus topic:** Depth First Search and Graph Traversal
+
+**Purpose:** Generate a destination visiting order from the Minimum Spanning Tree.
+
+#### Working
+
+1. Take the generated MST.
 2. Select the starting destination.
 3. Perform Depth First Search.
 4. Record vertices in preorder.
-5. Append the starting point to create a round trip.
-6. Calculate the total route distance.
+5. Append the starting destination to create a round trip.
 
-**Example:**
+#### Example
 
-Suppose the MST contains:
+Consider the following tree:
 
 ```text
-      A
-      |
-      C
-     / \
-    B   D
+       A
+       |
+       C
+      / \
+     B   D
 ```
 
-Starting at A, a possible DFS preorder is:
+DFS preorder starting from A:
 
-`A → C → B → D`
+```text
+A → C → B → D
+```
 
-The round-trip order becomes:
+Round-trip order:
 
-`A → C → B → D → A`
+```text
+A → C → B → D → A
+```
 
-**Complexity:**
+#### Complexity
 
-Time Complexity: `O(V + E)` for DFS, which is `O(V)` on a tree.
+- **Time Complexity:** `O(V + E)`
+- **Space Complexity:** `O(V)`
 
-Space Complexity: `O(V)`.
+For an MST, the number of edges is `V - 1`, so traversal takes `O(V)` time.
 
-**Note:** This is an MST-preorder TSP approximation method. The formal 2-approximation guarantee requires symmetric metric distances satisfying the triangle inequality. The actual road-distance data used by this application does not establish all those assumptions, so the implementation should not claim an unconditional 2-approximation guarantee.
+**Note:** MST preorder is an approximation technique for a Travelling Salesperson Problem-style route. The formal 2-approximation guarantee requires symmetric metric distances satisfying the triangle inequality. Real road-routing data does not automatically satisfy these assumptions.
+
+---
 
 ### Algorithm 4: Dijkstra's Shortest Path Algorithm
 
-**Syllabus topic:** Greedy Algorithm / Shortest Path / Graph Theory
+**Syllabus topic:** Greedy Algorithms and Shortest Path
 
-**Purpose:** Find a minimum-travel-time path between railway stations.
+**Purpose:** Find a minimum-weight railway path between railway stations.
 
-**Working:**
+The railway network is represented as a graph:
+
+- Stations are vertices.
+- Railway connections are edges.
+- Travel time is the edge weight.
+
+#### Working
+
 1. Represent railway stations as graph vertices.
 2. Represent railway connections as weighted edges.
-3. Assign travel-time weights to the connections.
-4. Start from the source station with distance zero.
-5. Use a priority queue to process the station with the smallest known distance.
+3. Set the source station's distance to zero.
+4. Initialise a priority queue.
+5. Process the station with the smallest known distance.
 6. Update neighbouring stations when a shorter path is found.
 7. Continue until the destination is reached.
 
-**Example:**
-
-Consider the railway network:
+#### Example
 
 | Connection | Travel Time |
 |---|---:|
@@ -254,51 +362,268 @@ Possible routes from A to D:
 
 Dijkstra selects:
 
-`A → C → B → D`
+```text
+A → C → B → D
+```
 
-Minimum travel time = **7 minutes**.
+**Minimum travel time = 7 minutes**
 
-**Complexity:**
+#### Complexity
 
-Let:
-- `V` = number of railway stations
-- `E` = number of railway connections
+Using a binary heap:
 
-Time Complexity: `O((V + E) log E)` using a priority queue.
+- **Time Complexity:** `O((V + E) log V)`
+- **Space Complexity:** `O(V + E)`
 
-Space Complexity: `O(V + E)`.
+The railway planner uses non-negative edge weights for shortest-path calculations.
 
-The implementation minimises railway travel time, not necessarily total journey distance.
+---
 
-## 5. Other Important Calculations
+## 5. Hybrid Transportation Comparison
 
-| Operation | Time Complexity | Space Complexity |
-|---|---|---|
-| Destination scoring | `O(n)` | `O(n)` |
-| Entry-fee preparation | `O(n)` | `O(n)` |
-| Road distance matrix processing | `O(V²)` | `O(V²)` |
-| Destination removal for budget correction | `O(k)` | `O(k)` |
-| Train fare slab calculation | `O(F)` | `O(1)` |
-| Road transport fare estimation | `O(1)` | `O(1)` |
-| Budget percentage calculation | `O(1)` | `O(1)` |
+One of the important features of the application is comparing direct auto travel with a combination of local train and auto.
 
-Here, `n` is the number of available destinations, `k` is the number of selected destinations, `V` is the number of route locations, and `F` is the number of fare slabs.
+The system evaluates transportation options for individual journey legs rather than assuming that one transportation method is best for the entire trip.
 
-## 6. Budget Management
+### Option A: Direct Auto
 
-The application calculates estimated costs for the group, including:
+```text
+Starting Location
+        |
+        v
+    Direct Auto
+        |
+        v
+    Destination
+```
 
-- Destination entry fees
-- Transportation expenses
-- Estimated group and per-person costs
+### Option B: Train + Auto
 
-If the planned itinerary exceeds the available budget, the backend can remove a destination based on its retention priority and rebuild the route.
+```text
+Starting Location
+        |
+        v
+  First-mile Auto
+        |
+        v
+  Origin Railway Station
+        |
+        v
+     Local Train
+        |
+        v
+Destination Railway Station
+        |
+        v
+  Last-mile Auto
+        |
+        v
+    Destination
+```
 
-This process repeats until the itinerary satisfies the budget or no further destinations can be removed.
+### Working
+
+1. Receive the starting location and destination.
+2. Retrieve their coordinates.
+3. Calculate direct road distance.
+4. Estimate direct auto cost.
+5. Find nearby railway stations.
+6. Identify a possible railway connection.
+7. Calculate first-mile auto cost.
+8. Calculate railway fare.
+9. Calculate last-mile auto cost.
+10. Calculate the complete hybrid transport cost.
+11. Compare both options.
+12. Select the recommended option based on the chosen transport strategy.
+
+### Cost Formulas
+
+Direct auto cost:
+
+`C_direct = Direct Auto Cost`
+
+Hybrid transport cost:
+
+`C_hybrid = First-mile Cost + Railway Fare + Last-mile Cost`
+
+For the cheapest strategy:
+
+`C_recommended = min(C_direct, C_hybrid)`
+
+---
+
+## 6. Railway Fare and Group Cost Calculation
+
+The railway comparison includes the cost of reaching the station, travelling by train, and reaching the final destination.
+
+### Example
+
+Suppose two people are travelling.
+
+| Expense | Cost |
+|---|---:|
+| First-mile auto | ₹35 |
+| Railway fare per person | ₹10 |
+| Last-mile auto | ₹40 |
+| Number of passengers | 2 |
+
+#### Step 1: Calculate Group Railway Fare
+
+`Railway Fare = Fare Per Person × Number of Passengers`
+
+`= ₹10 × 2 = ₹20`
+
+#### Step 2: Calculate Total Hybrid Cost
+
+`Hybrid Cost = ₹35 + ₹20 + ₹40`
+
+**Total Hybrid Cost = ₹95**
+
+The railway fare is an estimate in the current implementation and should not be treated as a live verified ticket quotation.
+
+### Important Terms
+
+| Term | Meaning |
+|---|---|
+| First-mile cost | Starting location to origin railway station |
+| Railway fare | Station-to-station fare |
+| Last-mile cost | Destination railway station to final destination |
+| Group railway fare | Individual fare multiplied by passenger count |
+| Hybrid cost | First-mile + train fare + last-mile |
+
+---
+
+## 7. Round-Trip Journey Planning
+
+The application processes each itinerary leg independently, including the final return journey.
+
+### Example Journey
+
+```text
+Starting Location
+       |
+       v
+Destination 1
+       |
+       v
+Destination 2
+       |
+       v
+Destination 3
+       |
+       v
+Destination 4
+       |
+       v
+Destination 5
+       |
+       v
+Return to Starting Location
+```
+
+Each leg receives its own transport evaluation.
+
+For example:
+
+| Journey Leg | Transport Evaluation |
+|---|---|
+| Starting Point → Destination 1 | Direct auto / eligible train comparison |
+| Destination 1 → Destination 2 | Direct auto / eligible train comparison |
+| Destination 2 → Destination 3 | Direct auto / eligible train comparison |
+| Destination 3 → Destination 4 | Direct auto / eligible train comparison |
+| Destination 4 → Destination 5 | Direct auto / eligible train comparison |
+| Destination 5 → Starting Point | Direct auto / eligible train comparison |
+
+Short local journeys may skip railway comparison when train travel is not practical.
+
+A journey ending at a railway station is also treated according to its actual endpoint and transport requirements.
+
+### Total Round-Trip Transportation Cost
+
+`Total Cost = Sum of Recommended Costs of All Journey Legs`
+
+Mathematically:
+
+`C_round_trip = C1 + C2 + C3 + ... + CL`
+
+Where:
+
+- `L` = total number of journey legs.
+- `Ci` = recommended transportation cost of each leg.
+
+This ensures that the return journey is included in the overall trip expenditure.
+
+---
+
+## 8. Transport Strategies
+
+The backend supports transportation preferences.
+
+| Strategy | Description |
+|---|---|
+| `cheapest` | Compare available options and select the cheaper one |
+| `prefer_train` | Prefer train + auto when a suitable railway route exists |
+| `direct_auto` | Use direct auto without railway comparison |
+
+This provides flexibility for users who prioritise cost savings or transportation preference.
+
+---
+
+## 9. Budget Management
+
+The application estimates group travel expenses, including:
+
+- Destination entry fees.
+- Direct road transportation.
+- First-mile auto.
+- Railway fare.
+- Last-mile auto.
+- Return journey transportation.
+
+If the planned itinerary exceeds the available budget, the backend can remove a destination based on its retention priority and recalculate the route.
+
+This process continues until the itinerary satisfies the budget or no further destinations can be removed.
 
 Food expenses are not included in the current budget calculation.
 
-## 7. Project Folder Structure
+### Group Cost and Per-Person Cost
+
+`Per Person Cost = Total Group Cost / Number of Travellers`
+
+For example:
+
+- Total group cost = ₹1,200
+- Travellers = 4
+
+`Per Person Cost = ₹1,200 / 4 = ₹300`
+
+---
+
+## 10. Other Important Calculations
+
+| Operation | Time Complexity | Space Complexity |
+|---|---|---|
+| Haversine distance calculation | `O(1)` | `O(1)` |
+| Nearby station search | `O(V)` | `O(1)` auxiliary |
+| Destination scoring | `O(n)` | `O(n)` |
+| Complete road distance matrix | `O(V²)` | `O(V²)` |
+| Kruskal MST | `O(E log E)` | `O(V + E)` |
+| DFS traversal | `O(V + E)` | `O(V)` |
+| Dijkstra with binary heap | `O((V + E) log V)` | `O(V + E)` |
+| Cost comparison | `O(1)` | `O(1)` |
+| Group fare multiplication | `O(1)` | `O(1)` |
+
+Here:
+
+- `n` = candidate destinations.
+- `V` = graph vertices or stations.
+- `E` = graph edges.
+
+External API response time and network latency are additional costs not represented by local algorithmic Big-O complexity.
+
+---
+
+## 11. Project Folder Structure
 
 ```text
 AOC_GroupTripPlanner/
@@ -338,11 +663,14 @@ AOC_GroupTripPlanner/
 |-- README.md
 ```
 
-## 8. Installation and Execution
+---
+
+## 12. Installation and Execution
 
 ### Prerequisites
 
-Install:
+Install the following:
+
 - Python 3
 - Node.js and npm
 - Visual Studio Code
@@ -355,16 +683,16 @@ Open a terminal:
 cd ~/AOC_GroupTripPlanner/mumbai_trip_backend
 ```
 
-Create a virtual environment:
+Create a virtual environment if one does not already exist:
 
 ```bash
-python3 -m venv venv
+python3 -m venv .venv
 ```
 
-Activate it on macOS:
+Activate the virtual environment:
 
 ```bash
-source venv/bin/activate
+source .venv/bin/activate
 ```
 
 Install dependencies:
@@ -373,17 +701,17 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
-Start the FastAPI server:
+Start the backend:
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-The backend should be available at:
+Backend address:
 
 `http://127.0.0.1:8000`
 
-FastAPI documentation:
+FastAPI interactive documentation:
 
 `http://127.0.0.1:8000/docs`
 
@@ -401,21 +729,21 @@ Install dependencies:
 npm install
 ```
 
-Start the React development server:
+Start the frontend:
 
 ```bash
 npm run dev
 ```
 
-Open the local frontend address printed by Vite in the terminal, commonly:
+Open the local address printed by Vite in the terminal. It is commonly:
 
 `http://localhost:5173`
 
-Keep both terminals running while using the application.
+Keep both terminal windows running while using the application.
 
-## 9. Sample Application Input
+---
 
-Example trip-planning input:
+## 13. Sample Application Input
 
 | Parameter | Example |
 |---|---|
@@ -427,70 +755,117 @@ Example trip-planning input:
 | Transport Mode | Local Train + Auto |
 | Transport Strategy | Cheapest |
 
-The application processes these preferences and generates a suitable itinerary based on the available destination data and routing results.
+The application processes these preferences and generates an itinerary using the available destination, routing, and transport data.
 
-## 10. Expected Output
+---
+
+## 14. Expected Application Output
 
 The frontend displays:
 
 1. Selected destinations.
 2. Destination entry costs.
-3. Estimated transport expenses.
+3. Estimated transportation expenses.
 4. Total group cost.
 5. Per-person cost.
-6. Route order and distance.
-7. Interactive map with route markers.
-8. Railway and road transportation details when applicable.
-9. Algorithm and complexity explanations.
+6. Destination visiting order.
+7. Return journey.
+8. Road route and distance.
+9. Interactive map with destination markers.
+10. Direct auto versus train + auto comparison.
+11. First-mile and last-mile expenses.
+12. Estimated railway fare.
+13. Transport recommendations for individual journey legs.
 
-## 11. Limitations
+---
 
-- The greedy destination-selection method does not guarantee a globally optimal result.
-- OSRM provides routing estimates, not guaranteed live Mumbai traffic conditions.
-- Auto and taxi fares are estimates, not live meter quotations.
+## 15. Limitations
+
+- Greedy destination selection does not guarantee a globally optimal solution.
+- MST-preorder route planning is an approximation, not an exact TSP solution.
+- OSRM provides route estimates and does not automatically represent live Mumbai traffic.
+- Auto fares are estimates and may differ from actual meter quotations.
 - Destination entry fees depend on the supplied dataset and may change.
 - A zero estimated entry fee does not always guarantee free admission.
-- Railway fares and schedules should be verified before travelling.
-- The application depends on external routing and geocoding services.
+- Railway fares are estimates and should be verified before travelling.
+- Railway schedules and real-time delays are not necessarily available.
+- The application depends on external geocoding and routing services.
+- Food and other personal expenses are not included in the current budget calculation.
 
-## 12. Conclusion
+---
 
-The Mumbai Group Trip Planner demonstrates how Data Structures and Algorithms can be applied to a practical real-world problem.
+## 16. Conclusion
 
-It combines Greedy Algorithms, Minimum Spanning Tree, Depth First Search, Dijkstra's Shortest Path Algorithm, graph representation, and cost calculations in a full-stack web application.
+The Mumbai Group Trip Planner demonstrates how Data Structures and Algorithms can be applied to a practical travel-planning problem.
 
-The project provides a runnable model with a React frontend and Python FastAPI backend, demonstrating both theoretical algorithm concepts and their practical implementation.
+The project combines greedy selection, graph representation, Minimum Spanning Tree, Depth First Search, shortest-path planning, geographical distance calculations and transportation cost optimisation.
 
-## 13. Viva / Mini-Project Questions
+Its hybrid transportation module compares direct auto travel with train and auto combinations, including first-mile cost, estimated railway fare and last-mile cost.
 
-**Q1. Which algorithms are implemented in the project?**
+It also calculates each journey leg independently and includes the final return journey, helping groups understand their estimated complete transportation expenses.
 
-Greedy Knapsack heuristic, Kruskal's MST, DFS preorder for TSP approximation, and Dijkstra's shortest path algorithm.
+The application provides a runnable full-stack model with a React frontend and Python FastAPI backend, demonstrating the practical implementation of algorithmic concepts.
+
+---
+
+## 17. Viva Questions and Answers
+
+**Q1. Which algorithms are used in the project?**
+
+Greedy destination selection, Kruskal's Minimum Spanning Tree, DFS preorder traversal and Dijkstra's shortest-path algorithm, subject to the corresponding implementations in the source code.
 
 **Q2. Why is Kruskal's algorithm used?**
 
-It creates a minimum spanning tree connecting the selected destinations with minimum total edge weight.
+It constructs a minimum spanning tree by selecting minimum-weight edges without forming cycles.
 
-**Q3. Why is Dijkstra's algorithm used?**
+**Q3. Why is DFS used?**
 
-It finds the shortest travel-time path between railway stations using non-negative edge weights.
+It traverses the MST and generates a destination visiting order.
 
-**Q4. Is the Knapsack implementation an exact solution?**
+**Q4. Is the TSP solution exact?**
 
-No. It is a greedy heuristic that selects destinations using cost, value, proximity, and diversity considerations.
+No. MST preorder is used as an approximation technique.
 
-**Q5. What is the role of the frontend?**
+**Q5. Why is Dijkstra's algorithm used?**
 
-It collects user input and displays the generated itinerary, costs, transport details, and map.
+It finds a minimum-weight path between railway stations using non-negative edge weights.
 
-**Q6. What is the role of the backend?**
+**Q6. What is hybrid transportation?**
 
-It processes the request, loads data, executes algorithms, calculates costs, and returns the planned itinerary.
+It combines road transportation and railway travel in one journey.
 
-**Q7. Which programming languages are used?**
+**Q7. What is first-mile cost?**
 
-JavaScript for the React frontend and Python for the FastAPI backend.
+The cost of travelling from the starting location to the railway station.
 
-**Q8. What is the purpose of the project?**
+**Q8. What is last-mile cost?**
 
-To demonstrate the practical implementation of syllabus-based algorithms in a working group-trip planning application.
+The cost of travelling from the destination railway station to the final destination.
+
+**Q9. How is railway fare calculated for a group?**
+
+The estimated fare per passenger is multiplied by the number of travellers.
+
+**Q10. Why is the return journey included?**
+
+To calculate the complete round-trip transportation cost.
+
+**Q11. What is the role of FastAPI?**
+
+It connects the React frontend with the Python backend through REST API endpoints.
+
+**Q12. Does the application use live traffic?**
+
+No. OSRM supplies route estimates, but these are not necessarily live traffic predictions.
+
+**Q13. What is the purpose of the project?**
+
+To demonstrate the practical application of Data Structures and Algorithms in a working group travel-planning application.
+
+---
+
+**Project:** Mumbai Group Trip Planner  
+**Type:** Full-Stack Web Application  
+**Frontend:** React.js  
+**Backend:** Python FastAPI  
+**Main Focus:** Data Structures, Algorithms, Route Planning and Transportation Cost Optimisation
