@@ -43,6 +43,7 @@ export default function PlanSection({
   const abortController = useRef(null);
   const locationContainer = useRef(null);
 
+
   // Search Photon when the user types a location.
   useEffect(() => {
     const query = form.start_location.trim();
@@ -56,33 +57,29 @@ export default function PlanSection({
     }
 
     setSearching(true);
-    setDropdownOpen(true);
 
     clearTimeout(searchTimer.current);
+    abortController.current?.abort();
 
     searchTimer.current = setTimeout(async () => {
-      abortController.current?.abort();
-
       const controller = new AbortController();
       abortController.current = controller;
 
       try {
         const params = new URLSearchParams({
           q: query,
-          limit: "6",
+          limit: "8",
           lat: "19.0760",
           lon: "72.8777",
         });
 
         const response = await fetch(
           `https://photon.komoot.io/api/?${params.toString()}`,
-          {
-            signal: controller.signal,
-          }
+          { signal: controller.signal }
         );
 
         if (!response.ok) {
-          throw new Error("Location search is temporarily unavailable.");
+          throw new Error("Location search failed");
         }
 
         const result = await response.json();
@@ -105,11 +102,12 @@ export default function PlanSection({
           .filter((location) => location.label);
 
         setSuggestions(locations);
+        setDropdownOpen(true);
       } catch (err) {
         if (err.name !== "AbortError") {
           setSuggestions([]);
           setLocationError(
-            "Unable to load suggestions. You can try again."
+            "Unable to load suggestions. Please try again."
           );
         }
       } finally {
@@ -117,7 +115,7 @@ export default function PlanSection({
           setSearching(false);
         }
       }
-    }, 450);
+    }, 350);
 
     return () => {
       clearTimeout(searchTimer.current);
@@ -187,7 +185,11 @@ export default function PlanSection({
           if (response.ok) {
             const result = await response.json();
             const properties = result.features?.[0]?.properties;
-
+            console.log("GPS coordinates:", latitude, longitude);
+            console.log(
+              "Photon reverse result:",
+              JSON.stringify(result.features, null, 2)
+            );
             if (properties) {
               label =
                 formatLocation(properties) || label;
@@ -214,7 +216,7 @@ export default function PlanSection({
 
         setLocationError(
           messages[error.code] ||
-            "Unable to detect your current location."
+          "Unable to detect your current location."
         );
 
         setGpsLoading(false);
@@ -273,6 +275,7 @@ export default function PlanSection({
                   onChange={(event) => {
                     set("start_location")(event);
                     setLocationError("");
+                    setDropdownOpen(true);
                   }}
                   onFocus={() => {
                     if (form.start_location.trim().length >= 3) {
