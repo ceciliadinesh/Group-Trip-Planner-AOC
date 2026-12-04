@@ -1,3 +1,4 @@
+
 import pandas as pd
 
 from app.algorithms.scoring import score_destinations
@@ -22,7 +23,8 @@ from app.services.hybrid_transport import (
 )
 
 from app.services.transport import (
-    calculate_road_transport_options
+    calculate_road_transport_options,
+    calculate_leg_transport_costs
 )
 
 
@@ -62,24 +64,6 @@ MIN_SELECTION_COST = 0.01
 # ==================================================
 
 def prepare_destination_fees(destinations):
-    """
-    Prepare destination fees using fee_status.
-
-    verified:
-        Use the recorded fee.
-
-    provisional:
-        Use the recorded fee and flag it.
-
-    no_ticket_expected:
-        Use zero, but retain its unverified status.
-
-    closed:
-        Exclude the destination.
-
-    unknown or invalid:
-        Exclude the destination.
-    """
 
     required_columns = {
         "name",
@@ -145,9 +129,7 @@ def prepare_destination_fees(destinations):
         | free_expected_mask
     )
 
-    data["actual_entry_fee_per_person"] = (
-        original_prices
-    )
+    data["actual_entry_fee_per_person"] = original_prices
 
     data.loc[
         free_expected_mask,
@@ -184,9 +166,6 @@ def prepare_destination_fees(destinations):
         prepared["actual_entry_fee_per_person"].astype(float)
     )
 
-    # Internal selection cost prevents zero-cost
-    # destinations from causing selection issues.
-    # Actual fees remain unchanged.
     prepared["cost_per_person"] = (
         prepared["actual_entry_fee_per_person"]
         .clip(lower=MIN_SELECTION_COST)
@@ -196,25 +175,11 @@ def prepare_destination_fees(destinations):
         "total_destinations": int(len(data)),
         "usable_destinations": int(len(prepared)),
 
-        "verified_fee_count": int(
-            verified_mask.sum()
-        ),
-
-        "provisional_fee_count": int(
-            provisional_mask.sum()
-        ),
-
-        "no_ticket_expected_count": int(
-            free_expected_mask.sum()
-        ),
-
-        "closed_destination_count": int(
-            closed_mask.sum()
-        ),
-
-        "unknown_fee_count": int(
-            unknown_mask.sum()
-        ),
+        "verified_fee_count": int(verified_mask.sum()),
+        "provisional_fee_count": int(provisional_mask.sum()),
+        "no_ticket_expected_count": int(free_expected_mask.sum()),
+        "closed_destination_count": int(closed_mask.sum()),
+        "unknown_fee_count": int(unknown_mask.sum()),
 
         "missing_numeric_price_count": (
             missing_numeric_price_count
@@ -246,13 +211,6 @@ def calculate_entry_cost_per_person(
     selected,
     all_destinations
 ):
-    """
-    Calculate selected destination entry fees.
-
-    SGNP park gate fee is charged only once when
-    Kanheri Caves or Tiger & Lion Safari is selected
-    without the park itself being selected.
-    """
 
     if selected.empty:
         return 0.0, 0.0
@@ -267,15 +225,11 @@ def calculate_entry_cost_per_person(
     park_name_normalized = SGNP_PARK_NAME.lower()
 
     selected_contains_park = (
-        selected_names.eq(
-            park_name_normalized
-        ).any()
+        selected_names.eq(park_name_normalized).any()
     )
 
     selected_contains_sgnp_attraction = (
-        selected_names.isin(
-            SGNP_ATTRACTION_NAMES
-        ).any()
+        selected_names.isin(SGNP_ATTRACTION_NAMES).any()
     )
 
     attraction_fees = float(
@@ -327,28 +281,18 @@ def calculate_transport_costs(
     road_distance_km,
     road_duration_minutes,
     group_size,
+    route_legs,
     last_mile_mode="auto",
     hybrid_route_result=None
 ):
-    """
-    Calculate complete trip transport estimates.
-
-    Direct auto:
-        Sum of separate itinerary-leg fares when
-        hybrid leg information is available.
-
-    Private vehicle:
-        Continuous round-trip fuel and toll estimate.
-
-    Train + last mile:
-        Transport selected per itinerary leg according
-        to the active transport strategy.
-    """
 
     if group_size <= 0:
         raise ValueError(
             "Group size must be greater than zero."
         )
+
+    # Whole-route calculation is retained for private
+    # vehicle and compatibility with existing options.
 
     road_options = calculate_road_transport_options(
         road_distance_km=road_distance_km,
@@ -357,68 +301,64 @@ def calculate_transport_costs(
     )
 
     # ----------------------------------------------
-    # 1. DIRECT AUTO
+    # DIRECT AUTO: CALCULATE EACH ROUTE LEG
     # ----------------------------------------------
+
+    leg_transport = calculate_leg_transport_costs(
+        route_legs=route_legs,
+        group_size=group_size,
+        last_mile_mode=last_mile_mode
+    )
+
+    direct_auto_data = leg_transport["direct_auto"]
 
     direct_auto_option = {
         **road_options["direct_auto"],
 
+        "group_cost": direct_auto_data["group_cost"],
+
+        "per_person_cost": (
+            direct_auto_data["per_person_cost"]
+        ),
+
+        "vehicles_required": (
+            direct_auto_data["vehicles_required"]
+        ),
+
+        "distance_km": leg_transport["total_distance_km"],
+
         "available": True,
 
+        "pricing_basis": (
+            "Sum of separate point-to-point auto fares. "
+            "Minimum fare may apply separately to each leg."
+        ),
+
+        "legs": leg_transport["legs"],
+
         "description": (
-            "Estimated Mumbai meter-based auto fare "
-            "for the complete road journey."
+            "Estimated Mumbai meter-based auto fares "
+            "calculated separately for every itinerary leg."
         )
     }
 
-    if hybrid_route_result is not None:
+    # ----------------------------------------------
+    # PRIVATE VEHICLE: COMPLETE ROUTE DISTANCE
+    # ----------------------------------------------
 
-        hybrid_legs = hybrid_route_result.get(
-            "legs",
-            []
+    private_vehicle_option = {
+        **road_options["private_vehicle"],
+
+        "available": True,
+
+        "description": (
+            "Estimated fuel and toll cost based on "
+            "the complete selected itinerary distance."
         )
-
-        direct_auto_legs = [
-            leg["direct_auto"]["group_cost"]
-            for leg in hybrid_legs
-            if (
-                leg.get("direct_auto", {}).get(
-                    "group_cost"
-                ) is not None
-            )
-        ]
-
-        if (
-            hybrid_legs
-            and len(direct_auto_legs) == len(hybrid_legs)
-        ):
-
-            direct_auto_group_cost = round(
-                sum(direct_auto_legs),
-                2
-            )
-
-            direct_auto_option.update({
-                "group_cost": direct_auto_group_cost,
-
-                "per_person_cost": round(
-                    direct_auto_group_cost / group_size,
-                    2
-                ),
-
-                "pricing_basis": (
-                    "Sum of separate point-to-point itinerary "
-                    "leg fares; minimum fare may apply per leg."
-                ),
-
-                "description": (
-                    "Estimated Mumbai meter-based auto fare "
-                    "summed across all individual itinerary legs."
-                )
-            })
+    }
 
     # ----------------------------------------------
-    # 2. TRAIN + LAST-MILE TRANSPORT
+    # TRAIN + LAST MILE
     # ----------------------------------------------
 
     train_auto_option = {
@@ -458,8 +398,7 @@ def calculate_transport_costs(
 
             "description": (
                 "Transport selected for each itinerary leg "
-                "according to the active transport strategy "
-                "(cheapest, prefer_train or direct_auto)."
+                "according to the active transport strategy."
             ),
 
             "strategy": hybrid_route_result["strategy"],
@@ -511,9 +450,7 @@ def calculate_transport_costs(
                 ]
             ),
 
-            "warning": hybrid_route_result.get(
-                "warning"
-            ),
+            "warning": hybrid_route_result.get("warning"),
 
             "warnings": hybrid_route_result.get(
                 "warnings",
@@ -521,23 +458,10 @@ def calculate_transport_costs(
             )
         }
 
-    # ----------------------------------------------
-    # 3. RETURN TRANSPORT OPTIONS
-    # ----------------------------------------------
-
     return {
         "direct_auto": direct_auto_option,
 
-        "private_vehicle": {
-            **road_options["private_vehicle"],
-
-            "available": True,
-
-            "description": (
-                "Estimated fuel and toll allowance "
-                "for the complete round trip."
-            )
-        },
+        "private_vehicle": private_vehicle_option,
 
         "train_auto": train_auto_option
     }
@@ -551,7 +475,6 @@ def get_selected_transport_cost(
     transport_costs,
     transport_mode
 ):
-    """Return the group cost for the selected transport mode."""
 
     if transport_mode not in transport_costs:
         raise ValueError(
@@ -585,17 +508,9 @@ def prepare_hybrid_route_inputs(
     route,
     start_location
 ):
-    """
-    Replace the internal start-node placeholder with
-    the real start location for hybrid transport.
-
-    The original road route and destination DataFrame
-    are not modified.
-    """
 
     start_node = route["start_node"]
 
-    # Copy route legs.
     hybrid_route_legs = []
 
     for leg in road_route["legs"]:
@@ -610,7 +525,6 @@ def prepare_hybrid_route_inputs(
 
         hybrid_route_legs.append(updated_leg)
 
-    # Copy destination DataFrame.
     hybrid_destinations = (
         route["route_destinations"].copy()
     )
@@ -654,17 +568,9 @@ def build_route(
     selected,
     start_location,
     start_latitude,
-    start_longitude
+    start_longitude,
+    return_to_start=True
 ):
-    """
-    Build a road-based round-trip route using:
-
-    1. Road distance matrix
-    2. Minimum spanning tree
-    3. TSP 2-approximation
-    4. Round-trip route construction
-    5. OSRM road routing
-    """
 
     if selected.empty:
         raise ValueError(
@@ -714,22 +620,21 @@ def build_route(
         start_node=start_node
     )
 
-    round_trip = create_round_trip(
-        visit_order
+    final_route = create_round_trip(
+        visit_order,
+        return_to_start=return_to_start
     )
 
     algorithm_distance = calculate_route_distance(
-        round_trip,
+        final_route,
         distance_matrix
     )
 
     road_route = get_road_route(
-        round_trip,
+        final_route,
         route_destinations
     )
 
-    # Convert the internal start node into the
-    # human-readable location for API display.
     display_names = {
         start_node: start_location
     }
@@ -739,9 +644,9 @@ def build_route(
         for name in visit_order
     ]
 
-    display_round_trip = [
+    display_route = [
         display_names.get(name, name)
-        for name in round_trip
+        for name in final_route
     ]
 
     display_route_legs = [
@@ -773,13 +678,16 @@ def build_route(
         "mst": mst,
 
         "visit_order": display_visit_order,
-        "round_trip": display_round_trip,
+
+        "round_trip": display_route,
 
         "route_legs": display_route_legs,
 
         "algorithm_distance": algorithm_distance,
 
-        "road_route": road_route
+        "road_route": road_route,
+
+        "return_to_start": return_to_start
     }
 
 
@@ -788,15 +696,6 @@ def build_route(
 # ==================================================
 
 def choose_destination_to_remove(selected):
-    """
-    Choose a destination for removal when the complete
-    trip exceeds the user's budget.
-
-    Protects unique categories and favours destinations
-    with stronger value relative to their entry fee.
-
-    This is a heuristic, not a globally optimal solution.
-    """
 
     if len(selected) <= 1:
         return None
@@ -814,7 +713,8 @@ def choose_destination_to_remove(selected):
     if missing_columns:
         raise ValueError(
             "Selected destinations are missing columns "
-            f"required for budget optimisation: {sorted(missing_columns)}"
+            "required for budget optimisation: "
+            f"{sorted(missing_columns)}"
         )
 
     categories = (
@@ -879,32 +779,9 @@ def generate_trip_plan(
     start_longitude: float = None,
     transport_mode: str = "direct_auto",
     last_mile_mode: str = "auto",
-    transport_strategy: str = "cheapest"
+    transport_strategy: str = "cheapest",
+    return_to_start: bool = True
 ):
-    """
-    Generate a complete Mumbai group trip plan.
-
-    Includes:
-    - Destination fee validation
-    - Destination scoring
-    - Greedy destination selection
-    - Route-aware budget checking
-    - MST and TSP-inspired route ordering
-    - OSRM road routing
-    - Hybrid train + last-mile transport comparison
-    - Group and per-person budget calculations
-
-    transport_strategy only affects transport_mode="train_auto":
-        cheapest:     choose the cheaper option per leg.
-        prefer_train: use a usable train option on every leg.
-        direct_auto:  skip railway comparison entirely.
-
-    Food expenses are excluded.
-    """
-
-    # ----------------------------------------------
-    # 1. VALIDATE INPUT
-    # ----------------------------------------------
 
     if not isinstance(destinations, pd.DataFrame):
         raise ValueError(
@@ -930,9 +807,18 @@ def generate_trip_plan(
             "Budget must be greater than zero."
         )
 
-    if max_destinations <= 0:
+    if (
+        not isinstance(max_destinations, int)
+        or isinstance(max_destinations, bool)
+        or max_destinations <= 0
+    ):
         raise ValueError(
-            "Maximum destinations must be greater than zero."
+            "Maximum destinations must be a positive integer."
+        )
+
+    if not isinstance(return_to_start, bool):
+        raise ValueError(
+            "return_to_start must be True or False."
         )
 
     if (
@@ -1102,7 +988,6 @@ def generate_trip_plan(
 
     selected = selected.copy()
 
-    # Restore actual entry fees after selection.
     selected["cost_per_person"] = (
         selected["actual_entry_fee_per_person"]
     )
@@ -1113,17 +998,16 @@ def generate_trip_plan(
 
     while not selected.empty:
 
-        # Build route using the current selected destinations.
         route = build_route(
             selected=selected,
             start_location=start_location,
             start_latitude=start_latitude,
-            start_longitude=start_longitude
+            start_longitude=start_longitude,
+            return_to_start=return_to_start
         )
 
         road_route = route["road_route"]
 
-        # Calculate entry fees, including the shared SGNP gate fee.
         (
             entry_cost_per_person,
             shared_sgnp_gate_fee_per_person
@@ -1169,6 +1053,8 @@ def generate_trip_plan(
             ),
 
             group_size=group_size,
+
+            route_legs=route["route_legs"],
 
             last_mile_mode=last_mile_mode,
 
@@ -1369,6 +1255,8 @@ def generate_trip_plan(
         "visit_order": route["visit_order"],
 
         "round_trip": route["round_trip"],
+
+        "return_to_start": return_to_start,
 
         "route_legs": route["route_legs"],
 

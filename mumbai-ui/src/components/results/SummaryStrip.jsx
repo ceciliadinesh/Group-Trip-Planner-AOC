@@ -28,6 +28,16 @@ export default function SummaryStrip({ data, view }) {
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center gap-2">
+        <span className="rounded-full bg-[#0097b2]/10 px-3 py-1.5 text-xs font-semibold text-[#0097b2]">
+          {data.return_to_start ? "Round trip" : "One-way journey"}
+        </span>
+        <span className="text-xs text-gray-500">
+          {data.return_to_start
+            ? "Returns to your starting location"
+            : "Ends at your final destination"}
+        </span>
+      </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat tone="teal" icon={Route} label="Road distance"
           value={`${Number(data.total_route_distance_km || 0).toFixed(1)} km`} />

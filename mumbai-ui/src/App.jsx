@@ -21,6 +21,7 @@ export default function App() {
     transport_mode: "train_auto",
     transport_strategy: "cheapest",
     last_mile_mode: "auto",
+    return_to_start: true,
   });
 
   const [data, setData] = useState(null);
@@ -39,9 +40,9 @@ export default function App() {
       // Clear old coordinates when the user edits the location.
       ...(key === "start_location"
         ? {
-            start_latitude: null,
-            start_longitude: null,
-          }
+          start_latitude: null,
+          start_longitude: null,
+        }
         : {}),
     }));
   };
@@ -87,6 +88,7 @@ export default function App() {
         transport_mode: form.transport_mode,
         transport_strategy: form.transport_strategy,
         last_mile_mode: form.last_mile_mode,
+        return_to_start: form.return_to_start,
       };
 
       // Send exact coordinates when a suggestion or GPS location was selected.
@@ -111,7 +113,7 @@ export default function App() {
 
         throw new Error(
           body?.detail ||
-            "Unable to generate your trip. Please try again."
+          "Unable to generate your trip. Please try again."
         );
       }
 

@@ -12,6 +12,8 @@ DATA_FILE = (
 )
 
 MAX_NEARBY_STATIONS = 10
+DEFAULT_MAX_STATION_DISTANCE_KM = 7.0
+STATION_ENDPOINT_MATCH_DISTANCE_KM = 0.15
 INTERCHANGE_WALKING_SPEED_KMH = 4.5
 
 
@@ -186,7 +188,7 @@ class RailwayNetwork:
         self,
         latitude,
         longitude,
-        max_distance_km=5,
+        max_distance_km=DEFAULT_MAX_STATION_DISTANCE_KM,
         max_results=MAX_NEARBY_STATIONS
     ):
         """Find multiple nearby operating stations."""
@@ -239,7 +241,7 @@ class RailwayNetwork:
         self,
         latitude,
         longitude,
-        max_distance_km=5
+        max_distance_km=DEFAULT_MAX_STATION_DISTANCE_KM
     ):
         """Find the nearest operating railway station."""
 
@@ -518,7 +520,7 @@ def plan_rail_connection(
     passengers=1,
     network=None,
     journeys=1,
-    max_station_distance_km=5,
+    max_station_distance_km=DEFAULT_MAX_STATION_DISTANCE_KM,
     road_route_provider=None
 ):
     """
@@ -546,7 +548,6 @@ def plan_rail_connection(
 
     # --------------------------------------------------------
     # 1. FIND NEARBY OPERATING STATIONS
-    # --------------------------------------------------------
 
     start_candidates = network.find_nearby_stations(
         start_latitude,
@@ -562,9 +563,22 @@ def plan_rail_connection(
         MAX_NEARBY_STATIONS
     )
 
-    # --------------------------------------------------------
+    # If an endpoint is already at a station, use that station
+    # directly instead of considering other nearby stations.
+
+    if (
+        start_candidates[0]["straight_line_distance_km"]
+        <= STATION_ENDPOINT_MATCH_DISTANCE_KM
+    ):
+        start_candidates = start_candidates[:1]
+
+    if (
+        end_candidates[0]["straight_line_distance_km"]
+        <= STATION_ENDPOINT_MATCH_DISTANCE_KM
+    ):
+        end_candidates = end_candidates[:1]
+
     # 2. CALCULATE ROAD ACCESS ROUTES
-    # --------------------------------------------------------
 
     start_access_routes = {}
     end_access_routes = {}
@@ -573,19 +587,28 @@ def plan_rail_connection(
 
         station = candidate["station"]
 
+        # No first-mile road journey is needed at a station.
+        if (
+            candidate["straight_line_distance_km"]
+            <= STATION_ENDPOINT_MATCH_DISTANCE_KM
+        ):
+            start_access_routes[station["id"]] = {
+                "distance_km": 0.0,
+                "duration_minutes": 0.0
+            }
+            continue
+
         if road_route_provider is None:
 
             start_access_routes[station["id"]] = {
                 "distance_km": candidate[
                     "straight_line_distance_km"
                 ],
-                "duration_minutes": None
+                "duration_minutes": 0.0
             }
-
             continue
 
         try:
-
             access_route = road_route_provider(
                 start_latitude,
                 start_longitude,
@@ -594,9 +617,7 @@ def plan_rail_connection(
             )
 
             if access_route:
-                start_access_routes[station["id"]] = (
-                    access_route
-                )
+                start_access_routes[station["id"]] = access_route
 
         except (RuntimeError, ValueError):
             continue
@@ -605,19 +626,28 @@ def plan_rail_connection(
 
         station = candidate["station"]
 
+        # No last-mile road journey is needed at a station.
+        if (
+            candidate["straight_line_distance_km"]
+            <= STATION_ENDPOINT_MATCH_DISTANCE_KM
+        ):
+            end_access_routes[station["id"]] = {
+                "distance_km": 0.0,
+                "duration_minutes": 0.0
+            }
+            continue
+
         if road_route_provider is None:
 
             end_access_routes[station["id"]] = {
                 "distance_km": candidate[
                     "straight_line_distance_km"
                 ],
-                "duration_minutes": None
+                "duration_minutes": 0.0
             }
-
             continue
 
         try:
-
             access_route = road_route_provider(
                 station["lat"],
                 station["lon"],
@@ -626,15 +656,11 @@ def plan_rail_connection(
             )
 
             if access_route:
-                end_access_routes[station["id"]] = (
-                    access_route
-                )
+                end_access_routes[station["id"]] = access_route
 
         except (RuntimeError, ValueError):
             continue
 
-   
-    # --------------------------------------------------------
     # 4. EVALUATE CONNECTED STATION PAIRS
     # --------------------------------------------------------
 

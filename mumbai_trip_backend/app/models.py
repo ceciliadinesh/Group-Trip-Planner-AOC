@@ -52,6 +52,13 @@ class TripRequest(BaseModel):
         le=20
     )
 
+    # True: return to the starting location.
+    # False: finish at the final selected destination.
+    return_to_start: bool = Field(
+        default=True,
+        description="Whether the itinerary returns to the starting location"
+    )
+
     transport_mode: Literal[
         "train_auto",
         "direct_auto",

@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { getBudgetView, getFeeWarnings } from "@/lib/format";
+import { getBudgetView } from "@/lib/format";
 
 import SummaryStrip from "./SummaryStrip";
 import TripMap from "./TripMap";
@@ -18,7 +18,6 @@ import DestinationList from "./DestinationList";
 import JourneyBreakdown from "./JourneyBreakdown";
 import BudgetBreakdown from "./BudgetBreakdown";
 import TransportCompare from "./TransportCompare";
-import FeeWarnings from "./FeeWarnings";
 import Complexity from "./Complexity";
 import SpotlightCard from "./SpotlightCard";
 import { spotlightProps } from "./spotlightProps";
@@ -41,7 +40,6 @@ export default function Results({
 
   const view = getBudgetView(data, fallbackMode);
   const dests = data.selected_destinations || [];
-  const warnings = getFeeWarnings(data.fee_warnings);
 
   const current = TABS.find((t) => t.id === tab);
 
@@ -142,7 +140,10 @@ export default function Results({
               <div className="grid items-start gap-4 lg:grid-cols-5">
 
                 <div className="lg:col-span-3">
-                  <Itinerary items={data.itinerary} />
+                  <Itinerary
+                    items={data.itinerary}
+                    returnToStart={data.return_to_start}
+                  />
                 </div>
 
                 <div className="lg:col-span-2">
@@ -184,8 +185,6 @@ export default function Results({
                 selectedMode={view.selected}
                 hybridTransport={data.hybrid_transport}
               />
-
-              <FeeWarnings warnings={warnings} />
 
             </div>
           )}

@@ -7,11 +7,8 @@ def tsp_2_approximation(
     start_node: str
 ) -> list:
     """
-    Generate a TSP visiting order using preorder
+    Generate a visiting order using preorder
     traversal of a Minimum Spanning Tree.
-
-    This is a 2-approximation for symmetric metric
-    distance matrices.
     """
 
     if mst.number_of_nodes() == 0:
@@ -23,11 +20,8 @@ def tsp_2_approximation(
         )
 
     if not nx.is_connected(mst):
-        raise ValueError(
-            "MST must be connected."
-        )
+        raise ValueError("MST must be connected.")
 
-    # Generate preorder traversal
     visit_order = list(
         nx.dfs_preorder_nodes(
             mst,
@@ -38,14 +32,25 @@ def tsp_2_approximation(
     return visit_order
 
 
-def create_round_trip(visit_order: list) -> list:
+def create_round_trip(
+    visit_order: list,
+    return_to_start: bool = True
+) -> list:
     """
-    Add the starting destination at the end
-    to create a round-trip itinerary.
+    Create either a one-way route or a round-trip route.
+
+    return_to_start=True:
+        Start -> destinations -> Start
+
+    return_to_start=False:
+        Start -> destinations
     """
 
     if not visit_order:
         return []
+
+    if not return_to_start:
+        return visit_order.copy()
 
     return visit_order + [visit_order[0]]
 
@@ -65,7 +70,6 @@ def calculate_route_distance(
     total_distance = 0.0
 
     for i in range(len(route) - 1):
-
         source = route[i]
         target = route[i + 1]
 

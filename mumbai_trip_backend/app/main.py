@@ -155,6 +155,7 @@ def create_trip(request: TripRequest):
             group_size=request.group_size,
             start_location=request.start_location,
             max_destinations=request.max_destinations,
+            return_to_start=request.return_to_start,
             start_latitude=location_data["latitude"],
             start_longitude=location_data["longitude"],
             transport_mode=request.transport_mode,
@@ -172,6 +173,7 @@ def create_trip(request: TripRequest):
             },
 
             "group_size": plan["group_size"],
+            "return_to_start": plan["return_to_start"],
 
             "budget_type": request.budget_type,
             "entered_budget": entered_budget,

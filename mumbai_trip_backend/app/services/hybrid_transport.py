@@ -1,3 +1,4 @@
+
 import math
 
 from app.services.railway import (
@@ -21,11 +22,15 @@ from app.services.transport import (
 # CONFIGURATION
 # ============================================================
 
-DEFAULT_MAX_STATION_DISTANCE_KM = 5.0
+DEFAULT_MAX_STATION_DISTANCE_KM = 7.0
 
 # Skip railway comparisons for short road journeys
 # (only under the "cheapest" strategy).
 MIN_RAIL_COMPARISON_DISTANCE_KM = 3.0
+
+# A destination within 150 metres of a railway station
+# is considered to be at that station.
+STATION_ENDPOINT_MATCH_DISTANCE_KM = 0.15
 
 SUPPORTED_LAST_MILE_MODES = {
     "auto",
@@ -159,7 +164,6 @@ def _get_coordinates(destinations):
                 "Destination names cannot be empty."
             )
 
-        # Coordinates may legitimately be negative.
         latitude = _validate_finite_number(
             row["latitude"],
             f"Latitude for {name}"
@@ -202,6 +206,74 @@ def _get_location_coordinates(name, coordinate_lookup):
         location["latitude"],
         location["longitude"]
     )
+
+
+def _is_railway_station_location(
+    location_name,
+    coordinates,
+    network
+):
+    """
+    Check whether a location is a railway station.
+
+    First checks the location name, then checks whether
+    its coordinates are within 150 metres of a station.
+    """
+
+    if location_name:
+        normalized_name = " ".join(
+            location_name.lower().replace("_", " ").split()
+        )
+
+        if (
+            "railway station" in normalized_name
+            or "rail station" in normalized_name
+            or "train station" in normalized_name
+        ):
+            return True
+
+    if coordinates is None or network is None:
+        return False
+
+    latitude, longitude = coordinates
+
+    earth_radius_km = 6371.0
+
+    lat1 = math.radians(latitude)
+    lon1 = math.radians(longitude)
+
+    for station in network.stations.values():
+
+        station_latitude = station.get("latitude")
+        station_longitude = station.get("longitude")
+
+        if (
+            station_latitude is None
+            or station_longitude is None
+        ):
+            continue
+
+        lat2 = math.radians(station_latitude)
+        lon2 = math.radians(station_longitude)
+
+        dlat = lat2 - lat1
+        dlon = lon2 - lon1
+
+        a = (
+            math.sin(dlat / 2) ** 2
+            + math.cos(lat1)
+            * math.cos(lat2)
+            * math.sin(dlon / 2) ** 2
+        )
+
+        distance = (
+            2 * earth_radius_km * math.asin(math.sqrt(a))
+        )
+
+        if distance <= STATION_ENDPOINT_MATCH_DISTANCE_KM:
+            return True
+
+    return False
 
 
 # ============================================================
@@ -672,9 +744,11 @@ def calculate_hybrid_route(
     Strategies:
         cheapest:
             Pick the lower-cost option (direct auto or
-            train + last mile) per leg. Rail comparison is
-            skipped for legs shorter than
-            MIN_RAIL_COMPARISON_DISTANCE_KM.
+            train + last mile).
+
+            Skip railway comparisons when:
+            - The road journey is shorter than 3 km.
+            - The destination is already at a railway station.
 
         prefer_train:
             Use train + last mile on every leg where a
@@ -857,11 +931,22 @@ def calculate_hybrid_route(
         # 4C. RAILWAY OPTION
         # ----------------------------------------------------
 
+        destination_is_station = (
+    _is_railway_station_location(
+        end_name,
+        end_coordinates,
+        network
+    )
+)
+
         rail_comparison_skipped = (
             transport_strategy == "direct_auto"
             or (
                 transport_strategy == "cheapest"
-                and road_distance < MIN_RAIL_COMPARISON_DISTANCE_KM
+                and (
+                    road_distance < MIN_RAIL_COMPARISON_DISTANCE_KM
+                    or destination_is_station
+                )
             )
         )
 
@@ -953,12 +1038,22 @@ def calculate_hybrid_route(
 
             elif rail_comparison_skipped:
 
-                leg_warnings.append(
-                    "Rail comparison was skipped because "
-                    "the road journey is shorter than "
-                    f"{MIN_RAIL_COMPARISON_DISTANCE_KM:.1f} km. "
-                    "Direct auto was selected."
-                )
+                if destination_is_station:
+
+                    leg_warnings.append(
+                        "Rail comparison was skipped because "
+                        "the destination is already at a "
+                        "railway station. Direct auto was selected."
+                    )
+
+                else:
+
+                    leg_warnings.append(
+                        "Rail comparison was skipped because "
+                        "the road journey is shorter than "
+                        f"{MIN_RAIL_COMPARISON_DISTANCE_KM:.1f} km. "
+                        "Direct auto was selected."
+                    )
 
             elif rail_option is None:
 
@@ -1008,7 +1103,8 @@ def calculate_hybrid_route(
             ),
 
             "selected_per_person_cost": round(
-                selected_group_cost / group_size, 2
+                selected_group_cost / group_size,
+                2
             ),
 
             "selected_duration_minutes": round(

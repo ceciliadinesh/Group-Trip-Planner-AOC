@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import SpotlightCard from "./SpotlightCard";
 import { spotlightProps } from "./spotlightProps";
 
-export default function Itinerary({ items }) {
+export default function Itinerary({ items, returnToStart }) {
   if (!items?.length) return null;
 
   return (
@@ -34,8 +34,11 @@ export default function Itinerary({ items }) {
                 </p>
                 {edge && (
                   <span className="shrink-0 text-[11px] text-gray-500">
-                    {i === 0 ? "Start" : "Return"}
-                  </span>
+                    {i === 0
+                      ? "Start"
+                      : returnToStart
+                        ? "Return"
+                        : "Final destination"}                  </span>
                 )}
               </li>
             );

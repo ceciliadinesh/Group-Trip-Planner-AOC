@@ -25,6 +25,10 @@ plan = generate_trip_plan(
 
     start_location=starting_location,
 
+    start_latitude=18.9220,
+
+    start_longitude=72.8347,
+
     max_destinations=4
 )
 
