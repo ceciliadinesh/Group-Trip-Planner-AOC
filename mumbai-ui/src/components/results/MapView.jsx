@@ -11,7 +11,7 @@ const pin = (label, cls) =>
     iconAnchor: [15, 15],
   });
 
-export default function MapView({ data, dark, focusIdx }) {
+export default function MapView({ data, focusIdx }) {
   const map = useMap();
   const start = data.starting_coordinates;
   const dests = data.selected_destinations || [];
@@ -40,11 +40,12 @@ export default function MapView({ data, dark, focusIdx }) {
     else if (pts.length === 1) map.setView(pts[0], 12);
   }, [focusIdx, data, map, route]);
 
-  const color = dark ? "#5cc4ff" : "#0097b2";
+  // Orange route to match the rest of the app
+  const color = "#f97316";
 
   return (
     <>
-      <TileLayer url={TILES[dark ? "Dark" : "Light"]} attribution={MAP_ATTRIBUTION} />
+      <TileLayer url={TILES.Light} attribution={MAP_ATTRIBUTION} />
 
       {route.length > 1 && (
         <>

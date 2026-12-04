@@ -1,13 +1,19 @@
-
 import { useEffect, useRef, useState } from "react";
+import {
+  Train,
+  Landmark,
+  Wallet,
+  MapPin,
+  Route,
+  Users,
+  Navigation,
+  Search,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input, Select, Label } from "@/components/ui/input";
-import {
-  TRANSPORT,
-  TRANSPORT_STRATEGIES,
-} from "@/lib/constants";
+import { TRANSPORT, TRANSPORT_STRATEGIES } from "@/lib/constants";
 
 function formatLocation(properties) {
   const parts = [
@@ -18,9 +24,32 @@ function formatLocation(properties) {
     properties.state,
     properties.country,
   ];
-
   return [...new Set(parts.filter(Boolean))].join(", ");
 }
+
+// Soft floating icon chips around the hero (decorative, hidden on small screens)
+function FloatingIcon({ icon: Icon, className, tone = "orange" }) {
+  const tones = {
+    orange: "bg-orange-50 text-orange-600 ring-orange-100",
+    blue: "bg-sky-50 text-sky-600 ring-sky-100",
+    green: "bg-emerald-50 text-emerald-600 ring-emerald-100",
+    violet: "bg-violet-50 text-violet-600 ring-violet-100",
+  };
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute hidden h-12 w-12 items-center justify-center rounded-2xl shadow-sm ring-1 md:flex ${tones[tone]} ${className}`}
+    >
+      <Icon className="h-6 w-6" />
+    </div>
+  );
+}
+
+const HOW_IT_WORKS = [
+  { icon: Wallet, title: "Set your budget", text: "Per person or for the whole group." },
+  { icon: Landmark, title: "We pick places", text: "Destinations that fit your budget." },
+  { icon: Route, title: "See your route", text: "Transport costs and a road map." },
+];
 
 export default function PlanSection({
   form,
@@ -30,8 +59,7 @@ export default function PlanSection({
   loading,
   error,
 }) {
-  const selectedStrategy =
-    TRANSPORT_STRATEGIES[form.transport_strategy];
+  const selectedStrategy = TRANSPORT_STRATEGIES[form.transport_strategy];
 
   const [suggestions, setSuggestions] = useState([]);
   const [searching, setSearching] = useState(false);
@@ -42,7 +70,6 @@ export default function PlanSection({
   const searchTimer = useRef(null);
   const abortController = useRef(null);
   const locationContainer = useRef(null);
-
 
   // Search Photon when the user types a location.
   useEffect(() => {
@@ -78,21 +105,14 @@ export default function PlanSection({
           { signal: controller.signal }
         );
 
-        if (!response.ok) {
-          throw new Error("Location search failed");
-        }
+        if (!response.ok) throw new Error("Location search failed");
 
         const result = await response.json();
 
         const locations = (result.features || [])
-          .filter(
-            (feature) =>
-              feature.geometry?.coordinates?.length === 2
-          )
+          .filter((feature) => feature.geometry?.coordinates?.length === 2)
           .map((feature) => {
-            const [longitude, latitude] =
-              feature.geometry.coordinates;
-
+            const [longitude, latitude] = feature.geometry.coordinates;
             return {
               label: formatLocation(feature.properties),
               latitude,
@@ -106,14 +126,10 @@ export default function PlanSection({
       } catch (err) {
         if (err.name !== "AbortError") {
           setSuggestions([]);
-          setLocationError(
-            "Unable to load suggestions. Please try again."
-          );
+          setLocationError("Unable to load suggestions. Please try again.");
         }
       } finally {
-        if (!controller.signal.aborted) {
-          setSearching(false);
-        }
+        if (!controller.signal.aborted) setSearching(false);
       }
     }, 350);
 
@@ -133,15 +149,8 @@ export default function PlanSection({
         setDropdownOpen(false);
       }
     }
-
     document.addEventListener("mousedown", handleOutsideClick);
-
-    return () => {
-      document.removeEventListener(
-        "mousedown",
-        handleOutsideClick
-      );
-    };
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
   function chooseLocation(location) {
@@ -152,13 +161,11 @@ export default function PlanSection({
   }
 
   // Get the user's current GPS coordinates.
-  function useCurrentLocation() {
+  function handleUseCurrentLocation() {
     setLocationError("");
 
     if (!navigator.geolocation) {
-      setLocationError(
-        "Your browser does not support location detection."
-      );
+      setLocationError("Your browser does not support location detection.");
       return;
     }
 
@@ -171,7 +178,6 @@ export default function PlanSection({
 
         let label = "My current location";
 
-        // Try to get a readable address from Photon.
         try {
           const params = new URLSearchParams({
             lat: String(latitude),
@@ -185,130 +191,132 @@ export default function PlanSection({
           if (response.ok) {
             const result = await response.json();
             const properties = result.features?.[0]?.properties;
-            console.log("GPS coordinates:", latitude, longitude);
-            console.log(
-              "Photon reverse result:",
-              JSON.stringify(result.features, null, 2)
-            );
-            if (properties) {
-              label =
-                formatLocation(properties) || label;
-            }
+            if (properties) label = formatLocation(properties) || label;
           }
         } catch {
           // GPS coordinates still work without a readable address.
         }
 
-        chooseLocation({
-          label,
-          latitude,
-          longitude,
-        });
-
+        chooseLocation({ label, latitude, longitude });
         setGpsLoading(false);
       },
-      (error) => {
+      (err) => {
         const messages = {
           1: "Location permission was denied. Please allow location access in your browser.",
           2: "Your current location could not be detected.",
           3: "Location detection timed out. Please try again.",
         };
-
         setLocationError(
-          messages[error.code] ||
-          "Unable to detect your current location."
+          messages[err.code] || "Unable to detect your current location."
         );
-
         setGpsLoading(false);
       },
-      {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 60000,
-      }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
     );
   }
 
   return (
-    <section
-      id="plan"
-      className="bg-gradient-to-b from-orange-50/60 to-background"
-    >
-      <div className="mx-auto grid max-w-[1300px] items-center gap-10 px-4 py-14 lg:grid-cols-2 lg:py-20">
-        <div>
+    <section id="plan" className="bg-white">
+      <div className="mx-auto grid max-w-[1300px] items-center gap-12 px-4 py-14 lg:grid-cols-2 lg:py-20">
+        {/* ---------- Left: heading ---------- */}
+        <div className="relative">
+          <FloatingIcon icon={Train} tone="orange" className="-top-6 right-4 rotate-6 lg:right-10" />
+          <FloatingIcon icon={Landmark} tone="blue" className="-bottom-8 right-0 -rotate-6 lg:right-24" />
+          <FloatingIcon icon={MapPin} tone="green" className="-top-10 left-[55%] -rotate-3" />
+
           <Badge className="bg-orange-100 text-orange-600">
             Mumbai group trip planner
           </Badge>
 
-          <h1 className="mt-5 font-serif text-4xl font-bold leading-tight tracking-tight md:text-6xl">
+          <h1 className="mt-5 max-w-xl font-serif text-4xl font-bold leading-[1.1] tracking-tight text-gray-900 md:text-6xl">
             Plan your Mumbai trip around your{" "}
             <span className="text-brand">budget</span>
           </h1>
 
-          <p className="mt-5 max-w-lg text-lg text-muted-foreground">
-            Choose your group size and how many places you want to visit.
-            We select destinations, estimate transport costs and map your
-            road journey.
+          <p className="mt-5 max-w-lg text-lg leading-relaxed text-gray-500">
+            Choose your group size and how many places you want to visit. We
+            select destinations, estimate transport costs and map your road
+            journey.
           </p>
+
+          <ul className="mt-8 grid max-w-lg gap-3">
+            {HOW_IT_WORKS.map(({ icon: Icon, title, text }) => (
+              <li
+                key={title}
+                className="flex items-center gap-3 rounded-xl border border-gray-100 bg-white p-3"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-gray-900">{title}</p>
+                  <p className="text-xs text-gray-500">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <Card className="shadow-md">
-          <CardHeader>
-            <CardTitle className="font-serif text-2xl">
-              Plan your trip
-            </CardTitle>
-          </CardHeader>
+        {/* ---------- Right: form ---------- */}
+        <Card className="rounded-2xl border border-gray-200 bg-white shadow-lg shadow-gray-200/60">
+          <CardContent className="p-6 sm:p-8">
+            <div className="mb-6">
+              <h2 className="font-serif text-2xl font-bold text-gray-900">
+                Plan your trip
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                Tell us where you start and what you can spend.
+              </p>
+            </div>
 
-          <CardContent>
-            <form
-              onSubmit={onSubmit}
-              className="grid gap-4 sm:grid-cols-2"
-            >
-              <div
-                className="relative sm:col-span-2"
-                ref={locationContainer}
-              >
+            <form onSubmit={onSubmit} className="grid gap-5 sm:grid-cols-2">
+              {/* Starting location */}
+              <div className="relative sm:col-span-2" ref={locationContainer}>
                 <Label>Starting location</Label>
 
-                <Input
-                  value={form.start_location}
-                  onChange={(event) => {
-                    set("start_location")(event);
-                    setLocationError("");
-                    setDropdownOpen(true);
-                  }}
-                  onFocus={() => {
-                    if (form.start_location.trim().length >= 3) {
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                  <Input
+                    className="pl-9"
+                    value={form.start_location}
+                    onChange={(event) => {
+                      set("start_location")(event);
+                      setLocationError("");
                       setDropdownOpen(true);
-                    }
-                  }}
-                  placeholder="Search railway station, landmark or address"
-                  autoComplete="off"
-                />
+                    }}
+                    onFocus={() => {
+                      if (form.start_location.trim().length >= 3) {
+                        setDropdownOpen(true);
+                      }
+                    }}
+                    placeholder="Search railway station, landmark or address"
+                    autoComplete="off"
+                  />
+                </div>
 
                 {dropdownOpen && (
-                  <div className="absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border bg-background shadow-lg">
+                  <div className="absolute z-50 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border bg-white shadow-xl">
                     {searching && (
-                      <p className="px-4 py-3 text-sm text-muted-foreground">
+                      <p className="px-4 py-3 text-sm text-gray-500">
                         Searching locations...
                       </p>
                     )}
 
-                    {!searching &&
-                      suggestions.length === 0 && (
-                        <p className="px-4 py-3 text-sm text-muted-foreground">
-                          No suggestions found. Try another search.
-                        </p>
-                      )}
+                    {!searching && suggestions.length === 0 && (
+                      <p className="px-4 py-3 text-sm text-gray-500">
+                        No suggestions found. Try another search.
+                      </p>
+                    )}
 
                     {suggestions.map((location, index) => (
                       <button
                         key={`${location.latitude}-${location.longitude}-${index}`}
                         type="button"
-                        className="block w-full border-b px-4 py-3 text-left text-sm last:border-0 hover:bg-orange-50"
+                        className="flex w-full items-start gap-2 border-b px-4 py-3 text-left text-sm last:border-0 hover:bg-orange-50"
                         onClick={() => chooseLocation(location)}
                       >
-                        <span className="font-medium">
+                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-orange-500" />
+                        <span className="font-medium text-gray-800">
                           {location.label}
                         </span>
                       </button>
@@ -319,33 +327,31 @@ export default function PlanSection({
                 <Button
                   type="button"
                   variant="outline"
-                  className="mt-2 w-full"
-                  onClick={useCurrentLocation}
+                  className="mt-3 w-full gap-2"
+                  onClick={handleUseCurrentLocation}
                   disabled={gpsLoading}
                 >
+                  <Navigation className="h-4 w-4" />
                   {gpsLoading
                     ? "Detecting your location..."
                     : "Use my current location"}
                 </Button>
 
                 {locationError && (
-                  <p className="mt-2 text-xs text-red-600">
-                    {locationError}
-                  </p>
+                  <p className="mt-2 text-xs text-red-600">{locationError}</p>
                 )}
 
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Select a suggested location or use GPS for accurate
-                  starting coordinates.
+                <p className="mt-2 text-xs text-gray-500">
+                  Select a suggested location or use GPS for accurate starting
+                  coordinates.
                 </p>
               </div>
 
+              <div className="sm:col-span-2 border-t border-gray-100" />
+
               <div>
                 <Label>Budget type</Label>
-                <Select
-                  value={form.budget_type}
-                  onChange={set("budget_type")}
-                >
+                <Select value={form.budget_type} onChange={set("budget_type")}>
                   <option value="per_person">Per person (₹)</option>
                   <option value="full_group">Full group (₹)</option>
                 </Select>
@@ -386,7 +392,6 @@ export default function PlanSection({
 
               <div className="sm:col-span-2">
                 <Label>Transportation preference</Label>
-
                 <Select
                   value={form.transport_mode}
                   onChange={set("transport_mode")}
@@ -402,26 +407,22 @@ export default function PlanSection({
               {form.transport_mode === "train_auto" && (
                 <div className="sm:col-span-2">
                   <Label>Train and auto strategy</Label>
-
                   <Select
                     value={form.transport_strategy}
                     onChange={set("transport_strategy")}
                   >
-                    {Object.entries(TRANSPORT_STRATEGIES).map(
-                      ([key, option]) => (
-                        <option key={key} value={key}>
-                          {option.label}
-                        </option>
-                      )
-                    )}
+                    {Object.entries(TRANSPORT_STRATEGIES).map(([key, option]) => (
+                      <option key={key} value={key}>
+                        {option.label}
+                      </option>
+                    ))}
                   </Select>
 
-                  <div className="mt-2 rounded-lg border bg-orange-50/50 p-3">
-                    <p className="text-sm font-medium text-foreground">
+                  <div className="mt-3 rounded-xl border border-orange-100 bg-orange-50/60 p-4">
+                    <p className="text-sm font-semibold text-gray-900">
                       {selectedStrategy?.label}
                     </p>
-
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                    <p className="mt-1 text-xs leading-relaxed text-gray-600">
                       {selectedStrategy?.description}
                     </p>
                   </div>
@@ -429,22 +430,20 @@ export default function PlanSection({
               )}
 
               {form.transport_mode === "direct_auto" && (
-                <div className="sm:col-span-2 rounded-lg border bg-muted/40 p-3">
-                  <p className="text-sm font-medium">
+                <div className="sm:col-span-2 rounded-xl border border-gray-100 bg-gray-50 p-4">
+                  <p className="text-sm font-semibold text-gray-900">
                     Direct auto-rickshaw
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-xs text-gray-600">
                     Auto-rickshaw transport will be used for every itinerary leg.
                   </p>
                 </div>
               )}
 
               {form.transport_mode === "private_vehicle" && (
-                <div className="sm:col-span-2 rounded-lg border bg-muted/40 p-3">
-                  <p className="text-sm font-medium">
-                    Own car
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                <div className="sm:col-span-2 rounded-xl border border-gray-100 bg-gray-50 p-4">
+                  <p className="text-sm font-semibold text-gray-900">Own car</p>
+                  <p className="mt-1 text-xs text-gray-600">
                     Transport costs are estimated using fuel consumption and
                     toll allowances.
                   </p>
@@ -453,16 +452,15 @@ export default function PlanSection({
 
               <Button
                 type="submit"
+                size="lg"
                 className="sm:col-span-2"
                 disabled={loading}
               >
-                {loading
-                  ? "Planning your journey…"
-                  : "Generate journey"}
+                {loading ? "Planning your journey…" : "Generate journey"}
               </Button>
 
               {error && (
-                <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600 sm:col-span-2">
+                <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 sm:col-span-2">
                   {error}
                 </p>
               )}
