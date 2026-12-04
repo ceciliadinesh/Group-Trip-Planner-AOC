@@ -1,0 +1,132 @@
+osm_id,name,category,latitude,longitude,cost_per_person,cost_source,website,opening_hours,fee_status
+way/206808196,Chhatrapati Shivaji Maharaj Vastu Sangrahalaya,museum,18.926883,72.832659,200.0,Verified on official museum source | CSMVS official ticket rates,https://csmvs.in/,,verified
+way/53369531,Dr. Bhau Daji Lad Museum,museum,18.97917,72.83481,20.0,Government tourism listing - confirm before visit | Incredible India government tourism listing,,,provisional
+node/5846484885,National Museum of Indian Cinema,museum,18.970828,72.807875,75.0,"Conflicting secondary sources: Rs 75 adult (2024 visitor report), Rs 165 with audio guide; original 2019 rate Rs 20; no official page found",https://nmicindia.com/,,provisional
+node/1973436453,National Gallery of Modern Art,museum,18.925838,72.831385,20.0,Rs 20 for Indian visitors (several secondary sources agree); no official fee page found,https://www.ngmaindia.gov.in/,,provisional
+way/979386029,Nehru Science Centre,museum,18.990649,72.818796,100.0,Verified on official source - general visitor rate | Nehru Science Centre official ticket rates | Conflicting: Rs 100 general (official ticket page) vs Rs 80 (older PDF),,,provisional
+way/39835569,Mani Bhavan,museum,18.95989,72.811498,20.0,"Rs 20 standard, Rs 10 students (Time Out Mumbai); not confirmed on an official page",,,provisional
+node/14119124912,Museum of Solutions,museum,19.005683,72.827392,500.0,"Rs 500 adult; child slots Rs 799-1,200; weekday/weekend vary (Free Press Journal); not confirmed on official page",https://www.museumofsolutions.in/,,provisional
+node/13464039888,Paradox Museum,museum,18.936286,72.831787,590.0,"Rs 590 + GST adult (Time Out, Free Press Journal); not confirmed on official page",https://paradoxmuseum.com/mumbai/,,provisional
+node/6052636216,RBI Monetary Museum,museum,18.934005,72.836183,,"Reported free entry (Time Out, Free Press Journal); not confirmed on official page",,,provisional
+node/5056120381,BEST Museum,museum,19.046688,72.877711,,Reported no entry fee (Free Press Journal); another source says Rs 20-50; not confirmed,,,unknown
+way/28845634,Gateway of India,historic,18.921963,72.834561,,Unknown - do not assume free,,,unknown
+way/654567861,Bandra Fort,historic,19.041877,72.818511,,Reported free entry; not confirmed on an official page,,,no_ticket_expected
+node/494772647,Castella de Aguada,historic,19.041979,72.8185,,Unknown - do not assume free,,,unknown
+way/53361712,Worli Fort,historic,19.023739,72.816837,,Unknown - do not assume free,,,unknown
+way/626249301,Sewri Fort,historic,19.000508,72.860126,,Reported free entry; not confirmed on an official page,,,no_ticket_expected
+way/431512593,Sion Fort,historic,19.046611,72.867602,,Reported free entry; not confirmed on an official page,https://www.maharashtratourism.gov.in/,,no_ticket_expected
+node/537766323,Mahim Fort,historic,19.042011,72.838127,,Unknown - do not assume free,,,unknown
+node/537762970,Riwa Fort,historic,19.05099,72.860165,,Unknown - do not assume free,,,unknown
+relation/6417294,Madh Fort,historic,19.13234,72.794773,,No ticket reported; access to the fort structure may be restricted,,,unknown
+relation/6418845,Bombay Castle,historic,18.931625,72.837976,,Unknown - do not assume free,,,unknown
+node/4343426454,Mazagaon Fort,historic,18.967037,72.8429,,Unknown - do not assume free,,,unknown
+way/107441516,Chhatrapati Shivaji Maharaj Terminus,historic,18.939863,72.835403,,Unknown - do not assume free,,,unknown
+way/54224946,Flora Fountain,historic,18.932491,72.831501,,Unknown - do not assume free,,,unknown
+way/40743182,Horniman Circle Garden,historic,18.931976,72.835022,,Unknown - do not assume free,,,unknown
+node/10108039535,Kala Ghoda,historic,18.978748,72.835292,,Unknown - do not assume free,,,unknown
+node/4302253089,Khada Parsi,historic,18.971581,72.832448,,Unknown - do not assume free,,,unknown
+way/231592044,Mandapeshwar Caves,historic,19.24505,72.853684,,Reported free; not confirmed on an official page,,,no_ticket_expected
+way/496634583,Mahakali Caves,historic,19.130467,72.873629,20.0,Rs 20 per Indian adult reported (ASI); one older source says Rs 10; not confirmed,,,provisional
+way/625929082,Jogeshwari Caves,historic,19.138935,72.857019,,"Reported free (active temple); an older source lists Rs 15; conflicting, not confirmed",,,unknown
+relation/9343281,Kanheri Caves,historic,19.208448,72.906182,25.0,Rs 15-25 per Indian adult reported (ASI monument; older sources say Rs 5); SGNP gate fee also applies; not confirmed,,,provisional
+way/626407355,Mount Poinsur Watch Tower,historic,19.243151,72.852894,,Unknown - do not assume free,,,unknown
+way/1234028110,Chaitya Bhumi,historic,19.025091,72.833826,,Unknown - do not assume free,,,unknown
+way/44444571,Global Pagoda,historic,19.228192,72.805951,,Reported free entry; not confirmed on an official page,,,no_ticket_expected
+node/4583583498,Marine Drive,attraction,18.928365,72.820738,,Unknown - do not assume free,,,unknown
+node/4583583497,Nariman Point,attraction,18.925343,72.818028,,Unknown - do not assume free,,,unknown
+way/38718382,Girgaum Chowpatty Beach,beach,18.954387,72.811424,,Unknown - do not assume free,,,unknown
+way/38718204,Banganga Tank,historic,18.945487,72.793688,,Unknown - do not assume free,,,unknown
+way/49001325,Crawford Market,market,18.947329,72.83455,,Unknown - do not assume free,,,unknown
+way/79304233,Mangaldas Market,market,18.948204,72.832405,,Unknown - do not assume free,,,unknown
+way/112796885,Veermata Jijabai Bhosale Zoo & Botanical Garden,park,18.978148,72.836784,50.0,"BMC rate announced Aug 2017: Rs 50 adult, Rs 25 child (news reports PTI/DNA); current rate not confirmed on an official page",,,provisional
+node/4513110190,Old Woman’s Shoe,park,18.955683,72.805692,,Unknown - do not assume free,,,unknown
+way/38883141,Pherozeshah Mehta Gardens (Hanging Gardens),park,18.956606,72.80482,,Unknown - do not assume free,,,unknown
+way/39181022,Kamala Nehru Park,park,18.95502,72.804877,,Unknown - do not assume free,,,unknown
+node/13091770542,KidZania,attraction,19.099505,72.916845,750.0,Official listed standard rate - date and offer dependent | KidZania Mumbai official pricing page | Adult rate shown; child rate differs,,,provisional
+way/49422950,Essel World and Water Kingdom,attraction,19.23275,72.805527,1180.0,"Water Kingdom official site: regular adult ticket from 1 Apr 2026 Rs 1,180 (child Rs 997); offers and dates vary; Essel World rides status not confirmed",https://www.waterkingdom.in/,,provisional
+node/7019038585,Sanjay Gandhi National Park,park,19.209324,72.916327,85.0,Conflicting: secondary sources list Rs 36-94 per adult; official revision reported deferred; no official tariff page found,,,provisional
+way/1158933420,Tiger & Lion Safari,park,19.234896,72.875188,150.0,Rs 150 adult per secondary source; separate SGNP gate fee also applies; not confirmed on an official page,,,provisional
+relation/8757021,Dadasaheb Phalke Film City,attraction,19.158291,72.890124,1099.0,"Secondary sources only: tour ticket about Rs 1,099; packages range Rs 599-1,699; no official fee page found",https://www.filmcitymumbai.org/,,provisional
+way/55794887,Flamingo Point,nature,18.995624,72.861544,,Unknown - do not assume free,,,unknown
+way/73045131,Gilbert Hill,attraction,19.120536,72.839962,,Unknown - do not assume free,,,unknown
+node/6784511247,Powai Lake Viewpoint,nature,19.129892,72.910351,,Unknown - do not assume free,,,unknown
+node/12850034015,Tulsi Lake Viewpoint,nature,19.188894,72.934721,,Unknown - do not assume free,,,unknown
+node/13990919364,Bhandup Bird Watching Point,nature,19.139219,72.957134,,Unknown - do not assume free,,,unknown
+node/14359780501,Bandstand promenade,attraction,19.054348,72.822756,,Unknown - do not assume free,,,unknown
+way/49682798,Maharashtra Nature Park,nature,19.052525,72.861463,20.0,Rs 20 adult reported from park site; not independently confirmed,https://maharashtranaturepark.org/,,provisional
+way/113711205,Shivaji Park,park,19.027282,72.838188,,Unknown - do not assume free,,,unknown
+node/11698060710,Hiranandani Gardens,park,19.119439,72.906548,,Unknown - do not assume free,,,unknown
+node/11697785011,Powai Lake Garden,park,19.119804,72.903349,,Unknown - do not assume free,,,unknown
+way/31144254,Joggers' Park,park,19.059462,72.821364,,Unknown - do not assume free,,,unknown
+way/354473917,Worli Sea Face Garden,park,19.014596,72.816624,,Unknown - do not assume free,,,unknown
+way/207318952,Cooperage Garden,park,18.925721,72.828883,,Unknown - do not assume free,,,unknown
+way/924439406,Maasaheb Meenatai Thackarey Botanical Garden,park,19.051441,72.880153,,Unknown - do not assume free,,,unknown
+way/362016106,Colaba Woods Garden,park,18.913349,72.81909,,Unknown - do not assume free,,,unknown
+node/4119416792,Taraporewala Aquarium,attraction,18.949188,72.819922,,"CLOSED: shut since 2020, declared structurally unsafe 2022, being rebuilt (Free Press Journal, Jul 2026). Exclude from itineraries.",,,closed
+node/6369646785,Dhobi Ghat Viewpoint,attraction,18.982048,72.8247,,Unknown - do not assume free,,,unknown
+node/674769829,Haji Ali Dargah,religious,18.982823,72.808993,,Unknown - do not assume free,https://www.hajialidargah.in/,,unknown
+way/27036332,Siddhivinayak Temple,religious,19.016883,72.830402,,Unknown - do not assume free,,,unknown
+way/1573256008,Mahalaxmi Mandir,religious,18.977377,72.806042,,Unknown - do not assume free,,,unknown
+node/6797130006,Shree Mumbadevi Temple,religious,18.951982,72.830726,,Unknown - do not assume free,,,unknown
+way/353200932,Walkeshwar Temple,religious,18.945614,72.793201,,Unknown - do not assume free,,,unknown
+way/281241933,Mount Mary Church,religious,19.046568,72.822641,,Unknown - do not assume free,,,unknown
+way/431494579,St. Thomas Cathedral,religious,18.931909,72.833655,,Unknown - do not assume free,,,unknown
+way/353423374,Afghan Church,religious,18.906448,72.816203,,Unknown - do not assume free,,,unknown
+way/115064729,Magen David Synagogue,religious,18.96695,72.832078,,Unknown - do not assume free,,,unknown
+way/1282468105,ISKCON Temple,religious,19.113067,72.82688,,Unknown - do not assume free,,,unknown
+way/1387161509,Makhdoom Ali Shah Mahimi Dargah,religious,19.04018,72.83883,,Unknown - do not assume free,,,unknown
+way/38757942,Priyadarshini Park,park,18.957876,72.799056,,Unknown - do not assume free,,,unknown
+way/259332584,Bhakti Park,park,19.027618,72.880917,,Unknown - do not assume free,,,unknown
+node/13577417278,Echo Point,attraction,18.956519,72.806038,,Unknown - do not assume free,,,unknown
+way/362705557,Kilachand Garden (Chowpatty Bandstand),park,18.955543,72.807611,,Unknown - do not assume free,,,unknown
+way/438515700,Tata Garden,park,18.92578,72.819049,,Unknown - do not assume free,,,unknown
+way/152317226,Mahatma Gandhi Garden,park,18.928316,72.824922,,Unknown - do not assume free,,,unknown
+way/363753992,Rose Garden,park,18.977926,72.83781,,Unknown - do not assume free,,,unknown
+way/1288957913,Cross Maidan Garden,park,18.933693,72.829524,,Unknown - do not assume free,,,unknown
+way/809038377,Atal Bihari Vajpayee Park,park,19.223536,72.842863,,Unknown - do not assume free,,"Mo-closed, Tu-Fr 16:00-20:00, Sa-Su 10:00-13:00, 16:00-20:00",unknown
+way/786333343,Oberoi Gardens Main Garden,park,19.209917,72.869787,,Unknown - do not assume free,,,unknown
+node/5882322886,Sameer Hill,nature,19.140891,72.918113,,Unknown - do not assume free,,,unknown
+node/5839258285,Khindipada Viewpoint,nature,19.160565,72.928969,,Unknown - do not assume free,,,unknown
+node/4815555824,Mannat Lands End (Shah Rukh Khan's Bungalow),attraction,19.046835,72.820114,,Unknown - do not assume free,https://www.redchillies.com/,,unknown
+node/12842089410,Jalsa (Amitabh Bacchan House),attraction,19.104909,72.827534,,Unknown - do not assume free,,,unknown
+way/1389883943,Old Tansa Pipeline Bridge,historic,19.166579,72.929014,,Unknown - do not assume free,,,unknown
+way/107602112,Western Railways Headquarters,historic,18.933573,72.82842,,Unknown - do not assume free,,,unknown
+node/6608966496,Gandhi Memorial Column,historic,18.962451,72.810667,,Unknown - do not assume free,,,unknown
+node/12945909648,Naval Uprising Memorial,historic,18.922782,72.828955,,Unknown - do not assume free,,,unknown
+node/13011958450,Sea Harrier Monument,historic,19.050089,72.821465,,Unknown - do not assume free,,,unknown
+way/1421475335,St. Mary's Orthodox Cathedral.,religious,19.013341,72.846533,,Unknown - do not assume free,https://stmarysorthodoxcathedral.com/,,unknown
+way/407952106,Church of St Andrew and St Columba,religious,18.92705,72.833487,,Unknown - do not assume free,,,unknown
+node/4510287089,Magen Hasidim Synagogue,religious,18.975674,72.827095,,Unknown - do not assume free,,,unknown
+way/353206130,Hasnabad Dargah,religious,18.97335,72.839345,,Unknown - do not assume free,,,unknown
+node/1033625169,Khoja Jama Masjid,religious,18.956568,72.83638,,Unknown - do not assume free,,,unknown
+node/5907305549,Pir Pau Dargah,religious,18.999739,72.912698,,Unknown - do not assume free,,,unknown
+way/617989970,Dargah Qutbul-u-Auliya,religious,19.165175,72.929008,,Unknown - do not assume free,https://www.sufimansurulhasanshah.org/,,unknown
+way/40387597,Leopold Cafe,cafe,18.922713,72.831764,,Unknown - do not assume free,http://www.leopoldcafe.com/,,unknown
+node/669259659,Cafe Mondegar,cafe,18.924042,72.832179,,Unknown - do not assume free,https://www.cafemondegar.com/,,unknown
+node/9574663630,Kyani & Co.,cafe,18.944107,72.828789,,Unknown - do not assume free,,,unknown
+node/4294810192,Britannia & Co. Restaurant,cafe,18.934473,72.840358,,Unknown - do not assume free,,,unknown
+way/40382476,Cafe Churchill,cafe,18.919922,72.830232,,Unknown - do not assume free,,,unknown
+node/2391804809,Prithvi Café,cafe,19.106209,72.82572,,Unknown - do not assume free,,,unknown
+node/3366405791,Kala Ghoda Cafe,cafe,18.928482,72.832312,,Unknown - do not assume free,https://kgcafe.in/,,unknown
+node/870447440,Olympia Coffee House,cafe,18.922605,72.831281,,Unknown - do not assume free,,Mo-Su 07:00-24:00,unknown
+node/1977933168,Cafe Madras,cafe,19.027673,72.855047,,Unknown - do not assume free,,,unknown
+node/9660370773,Blue Tokai Coffee | Nariman Point,cafe,18.926394,72.822789,,Unknown - do not assume free,https://bluetokaicoffee.com/,,unknown
+node/11276749958,Subko Speciality Coffee Roasters and Bakehouse,cafe,19.053165,72.83008,,Unknown - do not assume free,,,unknown
+node/691519675,Cafe Noorani,cafe,18.977142,72.811785,,Unknown - do not assume free,,,unknown
+way/151889253,Phoenix Marketcity Kurla,mall,19.086276,72.888856,,Unknown - do not assume free,http://www.phoenixmarketcitymumbai.com/,,unknown
+way/594407882,Palladium,mall,18.994192,72.824138,,Unknown - do not assume free,,,unknown
+way/113483204,High Street Phoenix,mall,18.99475,72.824566,,Unknown - do not assume free,,,unknown
+way/151848226,InOrbit Mall,mall,19.17294,72.835451,,Unknown - do not assume free,,,unknown
+way/1039904192,R City Mall,mall,19.099772,72.91631,,Unknown - do not assume free,https://rcity.in,,unknown
+way/102537787,Oberoi Mall,mall,19.173787,72.860598,,Unknown - do not assume free,,,unknown
+node/13380799815,Infiniti Mall,mall,19.185135,72.835372,,Unknown - do not assume free,,,unknown
+way/358298845,Growels 101,mall,19.202884,72.859822,,Unknown - do not assume free,,,unknown
+way/55796942,Cotton Exchange,historic,18.987297,72.845574,,Unknown - do not assume free,,,unknown
+way/207419901,Cusrow Baug,historic,18.919928,72.829738,,Unknown - do not assume free,,,unknown
+way/250266108,Somerset House,historic,18.910847,72.821183,,Unknown - do not assume free,,,unknown
+way/42441795,Nehru Planetarium Garden,park,18.989245,72.814324,,Open garden outside the planetarium; planetarium shows are separately ticketed,,,no_ticket_expected
+way/1463026801,Science Park,attraction,18.991328,72.819994,50.0,Rs 50 adult reported (Nehru Science Centre campus); not independently confirmed,,,provisional
+node/2622695385,City Centre Mall,mall,19.162342,72.845757,,Unknown - do not assume free,,,unknown
+node/6807300786,Hiranandani Galleria,mall,19.119292,72.911559,,Unknown - do not assume free,,,unknown
+way/49176399,Mumbai Port Trust Garden,park,18.910624,72.823988,,Unknown - do not assume free,,,unknown
+node/2851477517,St John The Baptist Shrine/Oratory,religious,19.048195,72.825897,,Unknown - do not assume free,,,unknown

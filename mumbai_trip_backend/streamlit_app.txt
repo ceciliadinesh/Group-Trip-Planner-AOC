@@ -1,0 +1,1224 @@
+import base64
+import html
+import random
+from pathlib import Path
+
+import streamlit as st
+import requests
+import folium
+
+from streamlit_folium import st_folium
+
+
+# --------------------------------------------------
+# PAGE CONFIGURATION
+# --------------------------------------------------
+
+st.set_page_config(
+    page_title="Mumbai Darshan | Trip planner",
+    page_icon="🌸",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+API_URL = "http://127.0.0.1:8000/plan"
+
+# Transport options that are displayed but not yet supported by the backend.
+UNAVAILABLE_TRANSPORT = {"train_auto"}
+
+
+def esc(value) -> str:
+    return html.escape(str(value))
+
+
+def render(markup: str) -> None:
+    """Render HTML without Markdown turning indented lines into code blocks."""
+    cleaned = "\n".join(line.strip() for line in markup.strip().splitlines())
+    st.markdown(cleaned, unsafe_allow_html=True)
+
+
+def sakura_html(count: int = 16) -> str:
+    """A few slow, pure-CSS falling petals (no JavaScript needed)."""
+    rng = random.Random(7)
+    colors = ["#f8d5dc", "#f3bcc8", "#f6c9d2", "#efafbd"]
+    petals = []
+    for _ in range(count):
+        size = rng.uniform(9, 17)
+        petals.append(
+            f'<i style="left:{rng.uniform(0, 100):.1f}%;'
+            f'width:{size:.1f}px;height:{size * 0.8:.1f}px;'
+            f'background:{rng.choice(colors)};'
+            f'--dx:{rng.uniform(-140, 140):.0f}px;'
+            f'--d:{rng.uniform(15, 27):.1f}s;'
+            f'--delay:-{rng.uniform(0, 27):.1f}s"></i>'
+        )
+    return '<div class="sakura" aria-hidden="true">' + "".join(petals) + "</div>"
+
+
+def blossom(cx, cy, scale=1.0, rot=0, grad="petalGrad"):
+    """A five-petal cherry blossom with stamens."""
+    petals = "".join(
+        f'<ellipse cx="0" cy="-9" rx="6.6" ry="10.5" transform="rotate({a})" '
+        f'fill="url(#{grad})" stroke="#e48aa4" stroke-width=".6"/>'
+        for a in range(0, 360, 72)
+    )
+    stamens = "".join(
+        f'<g transform="rotate({a})"><line x1="0" y1="-1" x2="0" y2="-7.5" '
+        f'stroke="#c9486c" stroke-width=".7"/><circle cx="0" cy="-8" r=".95" '
+        f'fill="#c9486c"/></g>'
+        for a in range(18, 360, 36)
+    )
+    return (
+        f'<g transform="translate({cx} {cy}) rotate({rot}) scale({scale})">'
+        f'{petals}{stamens}<circle r="2.3" fill="#d9577a"/></g>'
+    )
+
+
+def petal_gradient(grad_id):
+    return (
+        f'<linearGradient id="{grad_id}" x1="0" y1="1" x2="0" y2="0">'
+        f'<stop offset="0" stop-color="#e98aa5"/>'
+        f'<stop offset=".55" stop-color="#f6c0cd"/>'
+        f'<stop offset="1" stop-color="#fdeef2"/></linearGradient>'
+    )
+
+
+LOGO_PATH = Path(__file__).parent / "assets" / "logo.png"
+
+
+def brand_icon() -> str:
+    """Logo from assets/logo.png; falls back to a simple red pin."""
+    if LOGO_PATH.exists():
+        encoded = base64.b64encode(LOGO_PATH.read_bytes()).decode()
+        return f'<img src="data:image/png;base64,{encoded}" alt="Mumbai Darshan logo">'
+    return (
+        '<svg viewBox="0 0 48 48" width="36" height="36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+        '<path d="M24 3C14.6 3 7 10.4 7 19.6 7 31.5 24 45 24 45s17-13.5 17-25.4C41 10.4 33.4 3 24 3z" fill="#c8372d"/>'
+        '<circle cx="24" cy="19.6" r="10" fill="#fff"/>'
+        '<path d="M17 20.5 32 13.5 27 26.5 23.6 22z" fill="#c8372d"/></svg>'
+    )
+
+
+BRAND_ICON = brand_icon()
+
+
+# --------------------------------------------------
+# DESIGN  (washi paper, sumi ink, vermilion torii, indigo route, sakura pink)
+# --------------------------------------------------
+
+CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;600;700&family=DM+Sans:wght@300;400;500;600&family=Tiro+Devanagari+Marathi&display=swap');
+
+:root {
+    --bg: #f4efe6;
+    --surface: #fffdf9;
+    --surface-soft: #faf6ef;
+    --ink: #26211f;
+    --muted: #7d746c;
+    --rose: #c8372d;
+    --blue: #2e5a88;
+    --blue-soft: #e4ecf4;
+    --sakura: #f3c4cf;
+    --line: #e8dfd2;
+    --shadow: 0 1px 2px rgba(38,33,31,.04), 0 8px 24px rgba(38,33,31,.05);
+}
+
+html { scroll-behavior: smooth; }
+
+.stApp, [data-testid="stMain"] { overflow-x: hidden; }
+
+.stApp {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+}
+
+header[data-testid="stHeader"] { background: transparent; }
+
+.block-container {
+    max-width: none;
+    padding: 0 2.5rem 4rem !important;
+}
+
+p, label, span, div { font-family: 'DM Sans', sans-serif; }
+h1, h2, h3 { color: var(--ink) !important; }
+
+/* ---------- Falling sakura ---------- */
+.sakura {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 40;
+    overflow: hidden;
+}
+.sakura i {
+    position: absolute;
+    top: -6vh;
+    border-radius: 150% 0 150% 0;
+    opacity: .85;
+    box-shadow: inset -2px -2px 3px rgba(200,90,110,.18);
+    animation: petal-fall var(--d) linear var(--delay) infinite;
+}
+@keyframes petal-fall {
+    0%   { transform: translate3d(0, -6vh, 0) rotate(0deg); }
+    50%  { transform: translate3d(calc(var(--dx) * .5), 55vh, 0) rotate(260deg); }
+    100% { transform: translate3d(var(--dx), 112vh, 0) rotate(540deg); }
+}
+@media (prefers-reduced-motion: reduce) { .sakura { display: none; } }
+
+/* ---------- Sidebar controls ---------- */
+section[data-testid="stSidebar"] {
+    background: var(--surface);
+    border-right: 1px solid var(--line);
+}
+section[data-testid="stSidebar"] > div { padding-top: 1.2rem; }
+.side-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 30px;
+    line-height: 1.1;
+    margin: 1.2rem 0 .3rem;
+    color: var(--ink);
+}
+.side-sub { color: var(--muted); font-size: 14px; line-height: 1.5; margin-bottom: 18px; }
+section[data-testid="stSidebar"] div[data-testid="stForm"] {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+}
+
+/* ---------- Sidebar polish ---------- */
+section[data-testid="stSidebar"] {
+    background: var(--surface);
+}
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 6px 0 18px;
+    border-bottom: 1px solid var(--line);
+}
+.brand-mark {
+    flex: 0 0 62px;
+    height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.brand-mark img { width: 100%; height: 100%; object-fit: contain; }
+.brand-name {
+    font-family: 'Tiro Devanagari Marathi', serif;
+    font-size: 28px;
+    line-height: 1.1;
+    color: var(--ink);
+}
+.brand-tag { color: var(--muted); font-size: 13px; margin-top: 3px; }
+.side-section {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 600;
+    font-size: 13px;
+    color: #8f2a24;
+    margin: 20px 0 6px;
+}
+.side-section::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    background: var(--rose);
+    border-radius: 50% 0 50% 0;
+    transform: rotate(-20deg);
+}
+.side-section::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.side-note { color: var(--muted); font-size: 12px; line-height: 1.5; margin-top: 16px; }
+section[data-testid="stSidebar"] .stFormSubmitButton button {
+    background: var(--rose) !important;
+    border-color: var(--rose) !important;
+    margin-top: 12px;
+}
+section[data-testid="stSidebar"] .stFormSubmitButton button:hover {
+    background: var(--ink) !important;
+    border-color: var(--ink) !important;
+}
+div[data-baseweb="select"] > div {
+    background: var(--surface-soft) !important;
+    border: 1px solid var(--line) !important;
+    min-height: 44px;
+}
+
+/* ---------- Empty state ---------- */
+.empty-state {
+    border: 1.5px dashed #d8cdbd;
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 28px 30px;
+    color: #5d544d;
+    font-size: 16px;
+    line-height: 1.6;
+    margin-top: 1.5rem;
+}
+.empty-state b { color: var(--ink); font-weight: 600; }
+
+/* ---------- Hero: Fuji, sun, torii and a sakura branch ---------- */
+.hero {
+    position: relative;
+    width: calc(100% + 5rem);
+    margin: 0 -2.5rem;
+    height: min(78vh, 640px);
+    min-height: 460px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+}
+.hero-art {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: min(78%, 1100px);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%),
+                        linear-gradient(180deg, #000 78%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 34%),
+                linear-gradient(180deg, #000 78%, transparent 100%);
+    mask-composite: intersect;
+}
+.hero-art svg { width: 100%; height: 100%; display: block; }
+.hero-copy {
+    position: relative;
+    width: 100%;
+    max-width: 640px;
+    padding: 0 2.5rem;
+}
+.hero-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: clamp(44px, 6vw, 84px);
+    line-height: 1;
+    letter-spacing: -.025em;
+    margin: 0;
+    color: var(--ink);
+}
+.hero-sub {
+    color: #6a6058;
+    font-size: 18px;
+    font-weight: 300;
+    line-height: 1.65;
+    max-width: 400px;
+    margin: 18px 0 0;
+}
+
+/* ---------- Buttons ---------- */
+.stButton button, .stFormSubmitButton button {
+    background: var(--ink) !important;
+    color: #fff !important;
+    border: 1px solid var(--ink) !important;
+    border-radius: 999px !important;
+    padding: 10px 28px !important;
+    font-family: 'DM Sans', sans-serif !important;
+    font-weight: 500 !important;
+    font-size: 15px !important;
+    box-shadow: none !important;
+    transition: background .2s ease, border-color .2s ease;
+}
+.stButton button p, .stFormSubmitButton button p {
+    font-size: 15px !important;
+    font-weight: 500 !important;
+}
+.stButton button:hover, .stFormSubmitButton button:hover {
+    background: var(--rose) !important;
+    border-color: var(--rose) !important;
+    color: #fff !important;
+}
+
+/* ---------- Headings ---------- */
+.section-heading {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 34px;
+    line-height: 1.1;
+    margin: 2.6rem 0 .3rem;
+    color: var(--ink);
+}
+.section-subtitle { color: var(--muted); font-size: 15px; margin-bottom: 20px; }
+
+/* ---------- Inputs ---------- */
+.stTextInput input, .stNumberInput input {
+    background: var(--surface-soft) !important;
+    color: var(--ink) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 10px !important;
+    font-size: 15px !important;
+    min-height: 44px;
+}
+.stNumberInput button {
+    background: var(--surface-soft) !important;
+    color: var(--ink) !important;
+    border-color: var(--line) !important;
+}
+.stTextInput div[data-baseweb="input"], .stNumberInput div[data-baseweb="input"],
+.stTextInput div[data-baseweb="base-input"], .stNumberInput div[data-baseweb="base-input"] {
+    background: transparent !important;
+    border-radius: 10px !important;
+}
+.stTextInput input:focus, .stNumberInput input:focus {
+    border-color: var(--blue) !important;
+    box-shadow: 0 0 0 2px rgba(46,90,136,.18) !important;
+}
+.stTextInput label p, .stNumberInput label p {
+    color: #5d544d !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+}
+
+/* ---------- Dynamic grids: columns appear and wrap as the screen allows ---------- */
+.grid { display: grid; gap: 16px; }
+.grid-stats { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.grid-cards { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+.grid-legs  { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+
+/* ---------- Cards ---------- */
+.card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+}
+
+.stat { padding: 20px 22px; }
+.stat-label { color: var(--muted); font-size: 13px; font-weight: 500; }
+.stat-value {
+    font-family: 'Fraunces', serif;
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.1;
+    margin-top: 6px;
+    color: var(--ink);
+}
+.stat-note { color: var(--blue); font-size: 13px; margin-top: 4px; }
+
+.stop { padding: 18px 20px; display: flex; gap: 14px; align-items: flex-start; }
+.stop-badge {
+    flex: 0 0 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--blue-soft);
+    color: var(--blue);
+    font-weight: 600;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.stop-name { font-weight: 600; font-size: 16px; color: var(--ink); line-height: 1.3; }
+.stop-category { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.stop-price { margin-top: 10px; font-weight: 600; color: var(--rose); font-size: 17px; }
+.stop-price small { color: var(--muted); font-weight: 400; font-size: 12px; }
+
+/* ---------- Side panel beside the map ---------- */
+.panel { padding: 22px; margin-bottom: 16px; }
+.panel-title { font-weight: 600; font-size: 15px; color: var(--ink); margin-bottom: 14px; }
+
+.budget-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+    color: #5d544d;
+}
+.budget-row b { color: var(--ink); font-weight: 600; }
+.budget-row small { color: var(--blue); font-weight: 500; margin-left: 6px; }
+.bar { height: 8px; background: #efe8dc; border-radius: 99px; overflow: hidden; margin-top: 14px; }
+.bar > span { display: block; height: 100%; background: var(--blue); border-radius: 99px; }
+.bar.over > span { background: var(--rose); }
+.bar-caption { color: var(--muted); font-size: 12px; margin-top: 6px; }
+
+.timeline { margin: 0; padding: 0; list-style: none; }
+.timeline li {
+    position: relative;
+    padding: 0 0 16px 26px;
+    font-size: 14px;
+    color: var(--ink);
+    border-left: 2px solid var(--line);
+    margin-left: 6px;
+}
+.timeline li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.timeline li::before {
+    content: "";
+    position: absolute;
+    left: -7px;
+    top: 3px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 2px solid var(--blue);
+}
+.timeline li:first-child::before { border-color: var(--rose); background: var(--rose); }
+
+/* ---------- Journey legs ---------- */
+.leg { padding: 18px 20px; border-left: 3px solid var(--rose); }
+.leg-route { font-weight: 600; font-size: 15px; color: var(--ink); line-height: 1.4; }
+.leg-route .arrow { color: var(--rose); padding: 0 6px; }
+.leg-meta { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.chip {
+    background: var(--surface-soft);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 13px;
+    color: #5d544d;
+}
+
+/* ---------- Hover interactions ---------- */
+.card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 34px rgba(38,33,31,.10);
+    border-color: #dccfbc;
+}
+.stop-badge { transition: background .2s ease, color .2s ease; }
+.stop:hover .stop-badge { background: var(--blue); color: #fff; }
+.chip { transition: background .2s ease; }
+.leg:hover .chip { background: var(--blue-soft); }
+div[data-baseweb="select"] > div, span[data-baseweb="tag"] { border-radius: 10px !important; }
+span[data-baseweb="tag"] { background: var(--blue-soft) !important; color: var(--blue) !important; }
+
+/* ---------- Map toggle ---------- */
+div[data-testid="stRadio"] label p { font-size: 14px !important; color: var(--ink) !important; }
+iframe { border-radius: 14px; border: 1px solid var(--line); }
+
+hr { border-color: var(--line) !important; }
+div[data-testid="stAlert"] { border-radius: 12px; }
+
+.footer {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    padding-top: 22px;
+    margin-top: 60px;
+    font-size: 13px;
+}
+.footer .mr { font-family: 'Tiro Devanagari Marathi', serif; color: var(--rose); font-size: 15px; }
+
+#MainMenu, footer { visibility: hidden; }
+
+@media (max-width: 760px) {
+    .block-container { padding: 0 1rem 3rem !important; }
+    .hero { width: calc(100% + 2rem); margin: 0 -1rem; }
+    .hero-art { width: 100%; opacity: .35; }
+    .hero-copy { padding: 0 1rem; }
+    .hero-sub { font-size: 15px; }
+    .section-heading { font-size: 28px; }
+}
+</style>
+"""
+
+st.markdown(CSS, unsafe_allow_html=True)
+
+render(sakura_html())
+
+
+# --------------------------------------------------
+# HERO
+# --------------------------------------------------
+
+BLOSSOMS = [
+    (748, 34, 1.05, -20), (845, 26, .85, 40), (860, 48, 1.0, 10),
+    (772, 54, .95, 60), (722, 98, .9, 50), (832, 64, 1.3, -15),
+    (812, 106, 1.0, 5), (800, 80, 1.55, 25), (765, 102, 1.4, -30),
+    (698, 150, 1.35, -10), (735, 130, 1.7, 15), (666, 158, 1.15, 35),
+]
+BUDS = [(712, 172, 20), (788, 126, -25), (690, 122, 40), (852, 90, -10)]
+
+_blossoms = "".join(blossom(x, y, sc, r) for x, y, sc, r in BLOSSOMS)
+_buds = "".join(
+    f'<ellipse cx="{x}" cy="{y}" rx="4" ry="6.5" transform="rotate({r} {x} {y})" fill="#c44a6c"/>'
+    for x, y, r in BUDS
+)
+
+HERO_ART = f"""
+<svg viewBox="0 0 900 560" preserveAspectRatio="xMaxYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mount Fuji with a torii gate and cherry blossoms">
+<defs>
+<linearGradient id="fuji" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8aa2bd"/><stop offset="1" stop-color="#bccadb"/></linearGradient>
+<linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4efe6" stop-opacity="0"/><stop offset="1" stop-color="#f4efe6" stop-opacity=".92"/></linearGradient>
+{petal_gradient("petalGrad")}
+</defs>
+<circle cx="610" cy="205" r="118" fill="#d9473b" opacity=".9"/>
+<path d="M0 440 L120 335 L210 395 L300 305 L430 440 Z" fill="#c9d4df" opacity=".65"/>
+<path d="M520 445 L650 345 L740 405 L850 325 L900 355 L900 445 Z" fill="#c9d4df" opacity=".65"/>
+<path d="M190 455 L420 152 Q450 114 480 152 L710 455 Z" fill="url(#fuji)"/>
+<path d="M420 152 Q450 114 480 152 L463 162 L450 144 L436 166 L426 156 Z" fill="#ffffff"/>
+<rect x="0" y="385" width="900" height="115" fill="url(#mist)"/>
+<path d="M0 472 Q220 422 450 464 T900 442 L900 560 L0 560 Z" fill="#7d97b2" opacity=".6"/>
+<path d="M0 518 Q260 472 520 507 T900 492 L900 560 L0 560 Z" fill="#3f5f82"/>
+<g fill="#c8372d">
+<path d="M628 396 Q700 380 772 396 L776 411 L624 411 Z"/>
+<rect x="645" y="426" width="110" height="10"/>
+<rect x="655" y="411" width="13" height="98"/>
+<rect x="732" y="411" width="13" height="98"/>
+</g>
+<g fill="#2a2321"><rect x="653" y="500" width="17" height="9"/><rect x="730" y="500" width="17" height="9"/></g>
+<path d="M910 28 Q800 48 740 112 Q710 142 645 152" fill="none" stroke="#5a3b34" stroke-width="7" stroke-linecap="round"/>
+<path d="M782 74 Q772 44 742 28" fill="none" stroke="#5a3b34" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M730 124 Q716 150 712 172" fill="none" stroke="#5a3b34" stroke-width="3" stroke-linecap="round"/>
+{_buds}
+{_blossoms}
+</svg>
+"""
+
+render(f"""
+<div class="hero">
+<div class="hero-art">{HERO_ART}</div>
+<div class="hero-copy">
+<h1 class="hero-title">Wander Mumbai,<br>on your budget</h1>
+<p class="hero-sub">Plan a Mumbai trip around your budget. Choose your group size and stops, and we map the road between them.</p>
+</div>
+</div>
+""")
+
+
+# --------------------------------------------------
+# TRIP INPUTS  (sidebar)
+# --------------------------------------------------
+
+with st.sidebar:
+
+    render(f"""
+    <div class="brand">
+    <div class="brand-mark">{BRAND_ICON}</div>
+    <div>
+    <div class="brand-name">मुंबई दर्शन</div>
+    <div class="brand-tag">Your trip planner</div>
+    </div>
+    </div>
+    """)
+
+    with st.form("trip_form"):
+
+        render('<div class="side-section">Where from</div>')
+
+        start_location = st.text_input(
+            "Starting location",
+            value="Bandra Railway Station, Mumbai"
+        )
+
+        render('<div class="side-section">Budget</div>')
+
+        budget_type = st.selectbox(
+            "Budget type",
+            options=["per_person", "full_group"],
+            format_func=lambda value: (
+                "Budget per person (₹)"
+                if value == "per_person"
+                else "Budget for the full group (₹)"
+            )
+        )
+
+        budget_amount = st.number_input(
+            "Budget amount (₹)",
+            min_value=100,
+            max_value=1000000,
+            value=700,
+            step=100
+        )
+
+        render('<div class="side-section">Your group</div>')
+
+        group_size = st.number_input(
+            "Number of travellers",
+            min_value=1,
+            max_value=100,
+            value=2,
+            step=1
+        )
+
+        max_destinations = st.number_input(
+            "Maximum destinations",
+            min_value=1,
+            max_value=20,
+            value=5,
+            step=1
+        )
+
+        render('<div class="side-section">Getting around</div>')
+
+        transport_mode = st.selectbox(
+            "Transportation preference",
+            options=[
+                "direct_auto",
+                "private_vehicle",
+                "train_auto"
+            ],
+            format_func=lambda value: {
+                "direct_auto": "Direct auto-rickshaw","private_vehicle": "Own car (fuel + toll estimate)",
+             
+                "train_auto": "Local train + auto (coming soon)"
+            }[value]
+        )
+        st.caption(
+            "Driving times are estimates from OSRM and do not represent "
+            "live Mumbai traffic. "
+            'Entry-fee amounts and fee-status labels are based on the supplied '
+            'destination dataset. Destinations marked "No ticket expected" '
+            "are budgeted at ₹0, but this does not confirm that admission is "
+            "free. Verify current fees and access before visiting."
+    )
+
+        submitted = st.form_submit_button(
+            "Generate journey",
+            use_container_width=True
+        )
+
+    render('<div class="side-note">Fares and entry fees are estimates. Food is not included.</div>')
+
+
+# --------------------------------------------------
+# GENERATE TRIP
+# --------------------------------------------------
+
+if submitted:
+
+    if not start_location.strip():
+        st.error("Enter a starting location to continue.")
+        st.session_state.pop("trip_result", None)
+
+    elif transport_mode in UNAVAILABLE_TRANSPORT:
+        st.session_state.pop("trip_result", None)
+        st.info(
+            "Local train + auto is not available yet because verified "
+            "railway routes and fares are still being added. "
+            "Choose Direct auto-rickshaw or Private / rented car."
+        )
+
+    else:
+        st.session_state.pop("trip_result", None)
+
+        payload = {
+            "start_location": start_location.strip(),
+            "budget_amount": float(budget_amount),
+            "budget_type": budget_type,
+            "group_size": int(group_size),
+            "max_destinations": int(max_destinations),
+            "transport_mode": transport_mode
+        }
+
+        with st.spinner("Planning your Mumbai journey..."):
+
+            try:
+                response = requests.post(
+                    API_URL,
+                    json=payload,
+                    timeout=180
+                )
+
+                if response.status_code != 200:
+                    try:
+                        error_data = response.json()
+                        error_message = error_data.get(
+                            "detail", "Unable to generate your trip."
+                        )
+                    except ValueError:
+                        error_message = response.text
+
+                    st.error(f"Trip planning failed: {error_message}")
+
+                else:
+                    st.session_state["trip_result"] = response.json()
+
+            except requests.exceptions.ConnectionError:
+                st.error(
+                    "Cannot connect to the backend. "
+                    "Start FastAPI in another terminal and try again."
+                )
+
+            except requests.exceptions.Timeout:
+                st.error("The request took too long. Try again.")
+
+            except requests.exceptions.RequestException as error:
+                st.error(f"Connection error: {error}")
+
+
+# --------------------------------------------------
+# DISPLAY RESULTS
+# --------------------------------------------------
+
+if "trip_result" in st.session_state:
+
+    data = st.session_state["trip_result"]
+
+    start = data["starting_coordinates"]
+    destinations = data.get("selected_destinations", [])
+    route_coordinates = data.get("route_geometry", {}).get("coordinates", [])
+
+    budget_pp = data["budget_per_person"]
+    entry_pp = data["entry_cost_per_person"]
+    remaining_pp = data["remaining_budget_per_person"]
+    travellers = data["group_size"]
+    transport_costs = data["transport_costs"]
+    selected_transport = data["transport_mode"]
+
+    selected_transport_cost = data["selected_transport_group_cost"]
+    total_trip_cost = data["total_trip_group_cost"]
+
+    render('<div class="section-heading">Your journey at a glance</div>')
+    render('<div class="section-subtitle">Your personalised Mumbai itinerary.</div>')
+
+    # ---------- STATS GRID (auto-fits 4 → 2 → 1 columns) ----------
+
+    stats = [
+        (
+            "Total road distance",
+            f'{data["total_route_distance_km"]} km',
+            "Complete road journey"
+        ),
+        (
+            "Estimated driving time",
+            f'{data["estimated_duration_minutes"]:.0f} min',
+            "OSRM estimate"
+        ),
+        (
+            "Total group cost",
+            f'₹{total_trip_cost:.0f}',
+            "Entry + selected transport"
+        ),
+        (
+            "Remaining per person",
+            f'₹{remaining_pp:.0f}',
+            "After estimated expenses"
+        ),
+    ]
+
+    stat_html = "".join(
+        f'<div class="card stat">'
+        f'<div class="stat-label">{esc(label)}</div>'
+        f'<div class="stat-value">{esc(value)}</div>'
+        f'<div class="stat-note">{esc(note)}</div>'
+        f'</div>'
+        for label, value, note in stats
+    )
+    render(f'<div class="grid grid-stats">{stat_html}</div>')
+
+    # ---------- MAP + SIDE PANEL ----------
+
+    render('<div class="section-heading">The route</div>')
+    render('<div class="section-subtitle">Explore your planned journey across Mumbai.</div>')
+
+    map_col, side_col = st.columns([2.4, 1], gap="medium")
+
+    # ----- Map -----
+    with map_col:
+
+        ctrl_a, ctrl_b = st.columns([1, 1.6])
+
+        with ctrl_a:
+            map_style = st.radio(
+                "Map style",
+                ["Light", "Dark"],
+                horizontal=True,
+                label_visibility="collapsed",
+                key="map_style"
+            )
+
+        focus_options = ["Whole route"] + [
+            f'{i + 1}. {d.get("name", "Destination")}'
+            for i, d in enumerate(destinations)
+        ]
+
+        with ctrl_b:
+            focus = st.selectbox(
+                "Zoom to a stop",
+                focus_options,
+                label_visibility="collapsed",
+                key="map_focus"
+            )
+
+        if focus not in focus_options:
+            focus = "Whole route"
+
+        focus_idx = None
+        map_center = [start["latitude"], start["longitude"]]
+        map_zoom = 11
+
+        if focus != "Whole route":
+            candidate = destinations[focus_options.index(focus) - 1]
+            if candidate.get("latitude") is not None and candidate.get("longitude") is not None:
+                focus_idx = focus_options.index(focus) - 1
+                map_center = [candidate["latitude"], candidate["longitude"]]
+                map_zoom = 15
+
+        is_dark = map_style == "Dark"
+
+        palette = {
+            "tiles": "CartoDB dark_matter" if is_dark else "CartoDB positron",
+            "route": "#5cc4ff" if is_dark else "#2e5a88",
+            "pin_bg": "#286b91" if is_dark else "#2e5a88",
+            "pin_border": "#9fdcff" if is_dark else "#ffffff",
+            "legend_bg": "#191c22" if is_dark else "#fffdf9",
+            "legend_text": "#f2f2f2" if is_dark else "#26211f",
+            "legend_border": "#438db3" if is_dark else "#e0d5c5",
+            "start": "#ff6b7d" if is_dark else "#c8372d",
+        }
+
+        trip_map = folium.Map(
+            location=map_center,
+            zoom_start=map_zoom,
+            tiles=palette["tiles"],
+            control_scale=True
+        )
+
+        start_name = data.get("starting_location", "Starting location")
+
+        folium.Marker(
+            location=[start["latitude"], start["longitude"]],
+            popup=folium.Popup(
+                f"<b>Starting location</b><br>{esc(start_name)}",
+                max_width=250
+            ),
+            tooltip=f"Start: {start_name}",
+            icon=folium.Icon(color="red", icon="home", prefix="fa")
+        ).add_to(trip_map)
+
+        marker_coordinates = [[start["latitude"], start["longitude"]]]
+
+        for index, destination in enumerate(destinations):
+
+            latitude = destination.get("latitude")
+            longitude = destination.get("longitude")
+
+            if latitude is None or longitude is None:
+                continue
+
+            marker_coordinates.append([latitude, longitude])
+            destination_name = destination.get("name", "Destination")
+
+            folium.Marker(
+                location=[latitude, longitude],
+                popup=folium.Popup(
+                    f"<b>Stop {index + 1}</b><br>{esc(destination_name)}",
+                    max_width=250,
+                    show=(index == focus_idx)
+                ),
+                tooltip=f"{index + 1}. {destination_name}",
+                icon=folium.DivIcon(
+                    icon_size=(30, 30),
+                    icon_anchor=(15, 15),
+                    html=f"""
+                    <div style="
+                        background-color:{palette['pin_bg']};
+                        color:white;
+                        border:2px solid {palette['pin_border']};
+                        border-radius:50%;
+                        width:30px;
+                        height:30px;
+                        text-align:center;
+                        line-height:26px;
+                        font-weight:bold;
+                        font-size:13px;
+                        box-shadow:0 2px 10px rgba(0,0,0,.35);
+                    ">{index + 1}</div>
+                    """
+                )
+            ).add_to(trip_map)
+
+        # OSRM road route: GeoJSON uses [longitude, latitude]
+        if route_coordinates:
+
+            route_lat_lon = [
+                [coordinate[1], coordinate[0]]
+                for coordinate in route_coordinates
+            ]
+
+            # soft glow underneath, crisp line on top
+            folium.PolyLine(
+                locations=route_lat_lon,
+                color=palette["route"],
+                weight=11,
+                opacity=0.18
+            ).add_to(trip_map)
+
+            folium.PolyLine(
+                locations=route_lat_lon,
+                color=palette["route"],
+                weight=4,
+                opacity=0.95,
+                tooltip="Planned road route"
+            ).add_to(trip_map)
+
+            if focus_idx is None:
+                trip_map.fit_bounds(route_lat_lon)
+
+        elif len(marker_coordinates) > 1 and focus_idx is None:
+            trip_map.fit_bounds(marker_coordinates)
+
+        legend_html = f"""
+        <div style="
+            position: fixed;
+            bottom: 25px;
+            left: 25px;
+            z-index: 9999;
+            background: {palette['legend_bg']};
+            color: {palette['legend_text']};
+            padding: 10px 14px;
+            border: 1px solid {palette['legend_border']};
+            border-radius: 10px;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            line-height: 1.7;
+            box-shadow: 0 2px 10px rgba(0,0,0,.2);
+        ">
+            <b>Legend</b><br>
+            <span style="color:{palette['start']};">●</span> Starting point<br>
+            <span style="color:{palette['pin_bg']};">●</span> Destinations<br>
+            <span style="color:{palette['route']};">━</span> Road route
+        </div>
+        """
+        trip_map.get_root().html.add_child(folium.Element(legend_html))
+
+        st_folium(
+            trip_map,
+            use_container_width=True,
+            height=560,
+            returned_objects=[],
+            key=f"trip_map_{map_style}_{focus_idx}"
+        )
+
+    # ----- Side panel: budget + itinerary -----
+    with side_col:
+
+        remaining_group = data["remaining_budget_group"]
+        budget_group = total_trip_cost + remaining_group
+        used_pct = (
+            max(0, min(100, (total_trip_cost / budget_group) * 100))
+            if budget_group > 0 else 0
+        )
+        over = remaining_group < 0
+
+        render(f"""
+        <div class="card panel">
+        <div class="panel-title">Group budget</div>
+        <div class="budget-row"><span>Your group budget</span><b>₹{budget_group:.0f}</b></div>
+        <div class="budget-row"><span>Entry fees</span><b>₹{data["group_entry_cost"]:.0f}</b></div>
+        <div class="budget-row"><span>Transportation</span><b>₹{selected_transport_cost:.0f}</b></div>
+        <div class="budget-row"><span>Total trip cost</span><b>₹{total_trip_cost:.0f}</b></div>
+        <div class="budget-row"><span>Remaining group budget</span><b>₹{remaining_group:.0f}</b></div>
+        <div class="bar {'over' if over else ''}"><span style="width:{used_pct:.0f}%"></span></div>
+        <div class="bar-caption">{used_pct:.0f}% of the group budget used</div>
+        </div>
+        """)
+
+        transport_labels = {
+            "direct_auto": "Direct auto-rickshaw",
+            "private_vehicle": "Private / rented car",
+            "train_auto": "Local train + auto",
+        }
+
+        transport_html = ""
+
+        for mode, details in transport_costs.items():
+
+            label = transport_labels.get(
+                mode,
+                str(mode).replace("_", " ").title()
+            )
+
+            if not details.get("available", False):
+                transport_html += (
+                    '<div class="budget-row">'
+                    f'<span>{esc(label)}</span>'
+                    '<b>Not available yet</b>'
+                    '</div>'
+                )
+
+                description = details.get("warning") or details.get("description", "")
+
+                if description:
+                    transport_html += (
+                        f'<div class="bar-caption">{esc(description)}</div>'
+                    )
+
+                continue
+
+            group_cost = details.get("group_cost")
+            per_person_cost = details.get("per_person_cost")
+
+            if group_cost is None:
+                continue
+
+            selected_marker = (
+                " ✓ Selected"
+                if mode == selected_transport
+                else ""
+            )
+
+            transport_html += (
+                '<div class="budget-row">'
+                f'<span>{esc(label)}'
+                f'<small>{selected_marker}</small></span>'
+                f'<b>₹{group_cost:.0f}</b>'
+                '</div>'
+            )
+
+            if per_person_cost is not None:
+                transport_html += (
+                    '<div class="bar-caption">'
+                    f'₹{per_person_cost:.2f} per person'
+                    '</div>'
+                )
+
+            fare_basis = details.get("fare_basis")
+
+            if fare_basis:
+                transport_html += (
+                    f'<div class="bar-caption">{esc(fare_basis)}</div>'
+                )
+
+        render(f"""
+        <div class="card panel">
+        <div class="panel-title">Compare transport costs</div>
+        {transport_html}
+        </div>
+        """)
+
+        st.caption(
+            "Food expenses are excluded. Auto fares are estimates, "
+            "not live meter quotes. Private-vehicle costs estimate fuel "
+            "and tolls. Local train fares are not included because "
+            "verified railway routes and fares are not yet available."
+        )
+
+        itinerary = data.get("itinerary", [])
+
+        if itinerary:
+            items = "".join(f"<li>{esc(place)}</li>" for place in itinerary)
+            render(f"""
+            <div class="card panel">
+            <div class="panel-title">Your itinerary</div>
+            <ul class="timeline">{items}</ul>
+            </div>
+            """)
+
+    # ---------- DESTINATIONS GRID ----------
+
+    render('<div class="section-heading">Selected destinations</div>')
+    render('<div class="section-subtitle">Entry costs are per person.</div>')
+
+    if destinations:
+
+        categories = sorted({
+            str(d.get("category", "Destination")).replace("_", " ").title()
+            for d in destinations
+        })
+
+        chosen = st.multiselect(
+            "Filter by category",
+            categories,
+            placeholder="All categories",
+            key="category_filter"
+        )
+
+        cards = []
+
+        for index, destination in enumerate(destinations):
+            cost = destination.get("cost_per_person", 0)
+            category = destination.get("category", "Destination")
+            fee_status = destination.get("fee_status", "unknown")
+
+            fee_labels = {
+                "verified": "Verified entry fee",
+                "provisional": "Provisional fee — verify before visiting",
+                "no_ticket_expected": "No ticket expected — not verified free",
+                "closed": "Currently closed",
+                "unknown": "Entry fee not verified"
+            }
+
+            fee_label = fee_labels.get(
+                fee_status,
+                "Entry fee not verified"
+            )
+            category_text = str(category).replace("_", " ").title()
+
+            if chosen and category_text not in chosen:
+                continue
+
+            cards.append(
+                f'<div class="card stop">'
+                f'<div class="stop-badge">{index + 1}</div>'
+                f'<div>'
+                f'<div class="stop-name">{esc(destination.get("name", "Destination"))}</div>'
+                f'<div class="stop-category">{esc(category_text)}</div>'
+                f'<div class="stop-price">₹{esc(cost)} <small>per person</small></div>'
+                f'<div class="stop-category">{esc(fee_label)}</div>'
+                f'</div>'
+                f'</div>'
+            )
+
+        if cards:
+            render(f'<div class="grid grid-cards">{"".join(cards)}</div>')
+        else:
+            st.info("No destinations in the selected categories.")
+
+    else:
+        st.info("No destinations fit this budget. Try a higher budget or fewer travellers.")
+
+    # ---------- JOURNEY BREAKDOWN GRID ----------
+
+    legs = data.get("route_legs", [])
+
+    if legs:
+
+        render('<div class="section-heading">Journey breakdown</div>')
+        render('<div class="section-subtitle">Distance and driving time between each stop.</div>')
+
+        leg_cards = "".join(
+            f'<div class="card leg">'
+            f'<div class="leg-route">{esc(leg["from"])}'
+            f'<span class="arrow">→</span>{esc(leg["to"])}</div>'
+            f'<div class="leg-meta">'
+            f'<span class="chip">{esc(leg["distance_km"])} km</span>'
+            f'<span class="chip">{esc(leg["duration_minutes"])} min</span>'
+            f'</div>'
+            f'</div>'
+            for leg in legs
+        )
+
+        render(f'<div class="grid grid-legs">{leg_cards}</div>')
+
+    st.caption(
+        "Driving times are estimates from OSRM and do not represent "
+        "live Mumbai traffic.Entry-fee amounts and fee-status labels are based on the supplied destination dataset. Destinations marked "No ticket expected" are budgeted at ₹0, but this does not confirm that admission is free. Verify current fees and access before visiting. "
+        "and should not be treated as verified official prices."
+    )
+
+
+# --------------------------------------------------
+# EMPTY STATE
+# --------------------------------------------------
+
+if "trip_result" not in st.session_state:
+    render("""
+    <div class="empty-state">
+    <b>No journey yet.</b><br>
+    Enter your starting point, budget and group size in the panel on the left,
+    then press <b>Generate journey</b>. Your route, stops and costs will appear here.
+    </div>
+    """)
+
+
+# --------------------------------------------------
+# FOOTER
+# --------------------------------------------------
+
+render("""
+<div class="footer">
+<span>Mumbai Group Trip Planner</span>
+<span><span class="mr">सोबतीने प्रवास करूया</span> · Travel is better together</span>
+</div>
+""")

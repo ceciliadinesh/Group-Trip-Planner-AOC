@@ -1,0 +1,6 @@
+osm_id,name,category,latitude,longitude,cost_per_person,cost_source,website,opening_hours
+test/1,Gateway of India,attraction,18.922,72.8347,0,Test data,https://example.com,
+test/2,Chhatrapati Shivaji Maharaj Vastu Sangrahalaya,museum,18.9269,72.8326,100,Test data,,
+test/3,Bandra Fort,historic,19.0421,72.8186,30,Test data,,
+test/4,Juhu Beach,beach,19.0988,72.8267,0,Test data,,
+test/5,Sanjay Gandhi National Park,park,19.2147,72.9106,30,Test data,https://example.com,
