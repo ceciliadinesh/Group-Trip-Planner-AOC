@@ -1,4 +1,4 @@
-<img width="1470" height="956" alt="Screenshot 2026-12-05 at 3 37 47 PM" src="https://github.com/user-attachments/assets/cb417af3-9ab0-48ad-8a70-a0e3dbcb481e" /><img width="1470" height="956" alt="Screenshot 2026-12-05 at 3 37 51 PM" src="https://github.com/user-attachments/assets/dd7a7c9b-4323-4fbd-858f-5da7eb6142cf" /># Mumbai Group Trip Planner 🚆
+# Mumbai Group Trip Planner 🚆
 
 A full-stack, algorithm-based travel planning application that helps groups plan budget-aware trips across Mumbai. Users can enter their starting location, budget, number of travellers, maximum destinations, and preferred transportation strategy.
 
